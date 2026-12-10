@@ -4,7 +4,7 @@
   <img src="docs/assets/boot-sequence.gif" alt="AirZk boot sequence: STARK zkVM, gasless Ethereum settlement" width="800" />
 </p>
 <p align="center"><em> # AirZk — zkvm.host</em></p>
-AirZk is a Rust zkVM. It executes a small bounded ISA over the Goldilocks field, proves the execution with a Winterfell STARK, wraps that in an SP1 Groth16 seal, and attests the result on Ethereum Sepolia through a registry contract that pins the guest by program key and the verifier by runtime codehash.  <p align="center">
+AirZk is a Rust zkVM. It executes a bounded ISA over the Goldilocks field, proves the execution with a Winterfell STARK, wraps that in an SP1 Groth16 seal, and attests the result on Ethereum Sepolia through a registry contract that pins the guest by program key and the verifier by runtime codehash.  <p align="center">
     <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM">📦 Repository</a> ·
     <a href="https://Zkvm.host">🚀 Live Demo</a> · <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM/issues">🐛 Issues</a> · <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM/pulls">🔀 Pull Requests</a>
   </p>
