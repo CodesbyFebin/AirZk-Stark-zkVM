@@ -18,7 +18,7 @@ jobs:
     name: Rust + terminal + relayer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust 1.87
         uses: dtolnay/rust-toolchain@1.87.0
@@ -86,7 +86,7 @@ jobs:
     name: Format and lints
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.87.0
         with:
           components: rustfmt, clippy
@@ -97,7 +97,7 @@ jobs:
     name: Solidity
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: foundry-rs/foundry-toolchain@v1
       - name: Forge test
         run: forge test --root contracts -vv
