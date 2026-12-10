@@ -83,11 +83,8 @@ jobs:
         run: npm test
 
   lint:
-    name: Format and lints (advisory)
+    name: Format and lints
     runs-on: ubuntu-latest
-    # Advisory until the tree is formatted and clippy-clean. Remove
-    # continue-on-error once a `cargo fmt --all` pass lands.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.87.0
