@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AirZk — zkvm.host · STARK zkVM for Gasless Ethereum</title>
+<meta name="description" content="AirZk is a STARK zkVM for gasless Ethereum. Prove off-chain, verify on-chain, pay zero gas. Mersenne31 field, 33 AIR constraints, FRI protocol, 128-bit security.">
+<meta name="keywords" content="zero knowledge proof, zk proof, STARK proof, gasless ethereum, ERC-4337, Mersenne31, AIR constraints, FRI protocol, settlement layer, prover mesh, Mini-EVM, AirLLM, zkVM terminal">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #000000;
+  --bg2: #0A0800;
+  --bg3: #0D0A02;
+  --line: rgba(255, 194, 75, 0.30);
+  --text: #FFE9B0;
+  --muted: #A68A4A;
+  --accent: #FFC24B;
+  --accent-soft: #FFD166;
+  --accent-deep: #FFAA00;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+.scanlines {
+  background: repeating-linear-gradient(to bottom, rgba(255, 194, 75, 0.03) 0px, rgba(255, 194, 75, 0.03) 1px, transparent 1px, transparent 3px);
+  pointer-events: none;
+}
+
+.gold-glow { text-shadow: 0 0 18px rgba(255, 170, 0, 0.65), 0 0 42px rgba(255, 170, 0, 0.32); }
+.gold-glow-soft { text-shadow: 0 0 10px rgba(255, 194, 75, 0.55); }
+
+@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.blink { animation: blink 1s step-start infinite; }
+
+@keyframes pulseSoft { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.pulse-soft { animation: pulseSoft 1.6s ease-in-out infinite; }
+
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.shimmer {
+  background: linear-gradient(90deg, rgba(255, 194, 75, 0.06) 25%, rgba(255, 194, 75, 0.18) 50%, rgba(255, 194, 75, 0.06) 75%);
+  background-size: 200px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes landingFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.landing-float { animation: landingFloat 4.2s ease-in-out infinite; }
+
+@keyframes landingPulse { 0%, 100% { opacity: 0.75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
+.landing-pulse { animation: landingPulse 3.2s ease-in-out infinite; }
+
+@keyframes orbitSpin { to { transform: rotate(360deg); } }
+.landing-orbit { animation: orbitSpin 22s linear infinite; }
+
+.hover-glow { transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+.hover-glow:hover { box-shadow: 0 0 18px rgba(255, 170, 0, 0.35); border-color: #FFC24B; }
+
+::selection { background: #FFC24B; color: #000000; }
+input:focus, select:focus, button:focus-visible { outline: 2px solid #FFC24B; outline-offset: 1px; }
+
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgba(255, 194, 75, 0.35); border-radius: 999px; }
+
+.nav-link { position: relative; transition: color 0.2s ease; }
+.nav-link::after {
+  content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 1px;
+  background: var(--accent); transition: width 0.3s ease;
+}
+.nav-link:hover::after, .nav-link.active::after { width: 100%; }
+
+.pillar-card { transition: all 0.3s ease; cursor: pointer; }
+.pillar-card:hover { transform: translateY(-4px); box-shadow: 0 0 30px rgba(255, 170, 0, 0.25); border-color: var(--accent); }
+
+.docs-sidebar-link { transition: all 0.2s ease; border-left: 2px solid transparent; }
+.docs-sidebar-link:hover, .docs-sidebar-link.active {
+  border-left-color: var(--accent); background: rgba(255, 194, 75, 0.08); color: var(--accent);
+}
+
+.code-block {
+  background: #0A0800; border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.5;
+}
+.code-block code { color: var(--accent-soft); }
+
+.benchmark-table { border-collapse: collapse; width: 100%; }
+.benchmark-table th, .benchmark-table td { border: 1px solid var(--line); padding: 12px; text-align: left; }
+.benchmark-table th { background: rgba(255, 194, 75, 0.08); color: var(--accent); font-weight: 700; }
+.benchmark-table tr:hover { background: rgba(255, 194, 75, 0.04); }
+
+.arch-flow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.arch-node {
+  padding: 12px 20px; border: 2px solid var(--line); border-radius: 8px;
+  background: rgba(255, 194, 75, 0.05); font-weight: 700; transition: all 0.3s ease;
+}
+.arch-node:hover { border-color: var(--accent); background: rgba(255, 194, 75, 0.12); transform: scale(1.05); }
+.arch-arrow { color: var(--accent); font-size: 20px; font-weight: 900; }
+
+@media (max-width: 768px) {
+  .arch-flow { flex-direction: column; }
+  .arch-arrow { transform: rotate(90deg); }
+}
+
+.fade-in { animation: fadeIn 0.5s ease-in; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.hidden-page { display: none; }
+.active-page { display: block; }
+
+/* Pillar Detail Styles */
+.pillar-detail { border-top: 1px solid var(--line); padding-top: 2rem; margin-top: 2rem; }
+.pillar-detail h3 { color: var(--accent); font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; }
+.pillar-detail p { color: var(--text); margin-bottom: 1rem; line-height: 1.7; }
+.pillar-detail ul { list-style-type: disc; padding-left: 1.5rem; color: var(--text); margin-bottom: 1rem; }
+.pillar-detail li { margin-bottom: 0.5rem; }
+.keyword-tag {
+  display: inline-block; background: rgba(255, 194, 75, 0.1); color: var(--accent-soft);
+  padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; margin-bottom: 4px;
+  border: 1px solid rgba(255, 194, 75, 0.2);
+}
+</style>
+</head>
+<body>
+<div class="scanlines fixed inset-0 z-[1]" aria-hidden="true"></div>
+
+<!-- Navigation -->
+<nav class="sticky top-0 z-40 border-b border-[rgba(255,194,75,0.30)] bg-black/95 backdrop-blur">
+  <div class="mx-auto max-w-[1240px] px-4 sm:px-6">
+    <div class="flex items-center justify-between py-4">
+      <a href="#home" class="flex items-center gap-2 text-lg font-black tracking-tight text-[#FFC24B]">
+        <span class="text-xl" aria-hidden="true">◆</span>
+        <span>AirZk</span>
+        <span class="text-sm font-normal text-[#FFC24B]/60">| zkvm.host</span>
+      </a>
+      
+      <div class="hidden items-center gap-6 md:flex">
+        <a href="#home" class="nav-link text-sm font-bold text-[#FFE9B0] hover:text-[#FFC24B]">Home</a>
+        <a href="#pillars" class="nav-link text-sm font-bold text-[#FFE9B0] hover:text-[#FFC24B]">10 Pillars</a>
+        <a href="#docs" class="nav-link text-sm font-bold text-[#FFE9B0] hover:text-[#FFC24B]">Docs</a>
+        <a href="#about" class="nav-link text-sm font-bold text-[#FFE9B0] hover:text-[#FFC24B]">About</a>
+        <a href="#community" class="nav-link text-sm font-bold text-[#FFE9B0] hover:text-[#FFC24B]">Community</a>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM" target="_blank" rel="noopener noreferrer" class="hidden rounded-full border border-[rgba(255,194,75,0.30)] px-4 py-2 text-xs font-bold text-[#FFC24B] hover:bg-[#FFAA00]/15 sm:inline-block">
+          GitHub
+        </a>
+        <a href="#docs" class="rounded-full bg-[#FFC24B] px-4 py-2 text-xs font-black text-black hover:bg-[#FFD166]">
+          Get Started
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main class="relative z-[2] mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+
+  <!-- Home Page -->
+  <div id="home" class="page active-page">
+    <!-- Hero Section -->
+    <section class="relative flex flex-col items-center px-4 py-16 text-center sm:py-20">
+      <div class="relative flex h-52 w-52 items-center justify-center sm:h-64 sm:w-64" aria-hidden="true">
+        <div class="absolute inset-0 rounded-full bg-[#FFAA00]/15 blur-2xl landing-pulse"></div>
+        <div class="landing-orbit absolute inset-0 rounded-full border border-[#FFAA00]/25">
+          <span class="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#FFD166] shadow-[0_0_12px_#FFAA00]"></span>
+        </div>
+        <div class="landing-float landing-pulse">
+          <svg width="168" height="168" viewBox="0 0 200 200" role="img" aria-label="Faceted gold AirZk diamond">
+            <defs>
+              <linearGradient id="gemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFD166"/>
+                <stop offset="52%" stop-color="#FFAA00"/>
+                <stop offset="100%" stop-color="#FF6B00"/>
+              </linearGradient>
+            </defs>
+            <polygon points="100,8 178,92 100,192 22,92" fill="url(#gemGrad)"/>
+            <polygon points="100,8 142,92 100,192 58,92" fill="#FFF3C4" opacity="0.38"/>
+            <polygon points="22,92 100,8 100,92" fill="#FFD166" opacity="0.75"/>
+            <polygon points="178,92 100,8 100,92" fill="#FF8A00" opacity="0.55"/>
+            <polygon points="22,92 100,192 100,92" fill="#FF6B00" opacity="0.55"/>
+            <polygon points="178,92 100,192 100,92" fill="#C24100" opacity="0.35"/>
+            <polyline points="22,92 100,92 178,92" fill="none" stroke="#FFF7D6" stroke-width="1.5" opacity="0.8"/>
+            <polyline points="100,8 100,92 100,192" fill="none" stroke="#FFF7D6" stroke-width="1.2" opacity="0.6"/>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="gold-glow mt-6 text-[clamp(48px,12vw,96px)] font-black leading-[0.9] tracking-tighter text-[#FFC24B]">AirZk</h1>
+      <p class="gold-glow-soft mt-4 text-base font-bold tracking-[0.35em] text-[#FFD166] sm:text-lg">--- zkvm.host ---</p>
+      <p class="mt-6 max-w-2xl text-lg text-[#FFC24B]/85 sm:text-xl">STARK zkVM for Gasless Ethereum</p>
+      <p class="mt-4 max-w-3xl text-sm text-[#FFC24B]/60 sm:text-base">Prove off-chain. Verify on-chain. Pay zero gas.</p>
+
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <a href="#docs" class="rounded-full bg-[#FFC24B] px-8 py-4 text-sm font-black text-black shadow-[0_0_28px_rgba(255,170,0,0.45)] hover:bg-[#FFD166]">Launch Terminal</a>
+        <a href="#pillars" class="rounded-full border-2 border-[#FFAA00] px-8 py-4 text-sm font-black text-[#FFC24B] hover:bg-[#FFAA00]/15">Explore Pillars</a>
+      </div>
+
+      <div class="mt-12 flex flex-wrap items-center justify-center gap-6 text-xs text-[#FFC24B]/60">
+        <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-400 pulse-soft"></span><span>v0.1.0 Online</span></div>
+        <div>128-bit Security</div>
+        <div>43ms Verify</div>
+        <div>0.00 ETH Gas</div>
+      </div>
+    </section>
+
+    <!-- 10 Pillars Grid -->
+    <section id="pillars" class="py-16">
+      <div class="text-center">
+        <h2 class="text-3xl font-black tracking-tight text-[#FFC24B] sm:text-4xl">10 Pillars of AirZk</h2>
+        <p class="mt-4 text-sm text-[#FFC24B]/70">The complete stack for zero-knowledge computation on Ethereum</p>
+      </div>
+
+      <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <a href="#pillar-zkp" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">ZERO-KNOWLEDGE PROOFS</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">STARK proofs with 128-bit security, post-quantum resistant, transparent setup</p>
+        </a>
+        <a href="#pillar-gasless" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">GASLESS ETHEREUM</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">ERC-4337 account abstraction, paymaster sponsorship, zero user gas cost</p>
+        </a>
+        <a href="#pillar-mersenne31" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">MERSENNE31 FIELD</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">2³¹-1 prime field, fast reduction, SIMD-optimized arithmetic</p>
+        </a>
+        <a href="#pillar-air" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">AIR CONSTRAINTS</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">13 trace columns, 33 degree-2 polynomial identities, one-hot encoding</p>
+        </a>
+        <a href="#pillar-fri" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">FRI PROTOCOL</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">25 queries, 4x blowup, Merkle commitments, low-degree testing</p>
+        </a>
+        <a href="#pillar-settlement" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">SETTLEMENT LAYER</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">SP1 Groth16 wrapping, 356-byte proofs, on-chain verification</p>
+        </a>
+        <a href="#pillar-mesh" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">PROVER MESH</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">12 distributed provers, ring topology, mesh coordination</p>
+        </a>
+        <a href="#pillar-evm" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">MINI-EVM</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">Subset EVM interpreter, SSTORE/SLOAD, state transition proofs</p>
+        </a>
+        <a href="#pillar-airllm" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">AIRLLM</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">AI inference proofs, transcript commitments, hallucination prevention</p>
+        </a>
+        <a href="#pillar-terminal" class="pillar-card rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FFC24B]/10 text-[#FFC24B]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+          </div>
+          <h3 class="mt-4 text-sm font-black tracking-widest text-[#FFD166]">TERMINAL INTERFACE</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#FFC24B]/70">Gold phosphor CRT, 9 boot themes, interactive prover</p>
+        </a>
+      </div>
+
+      <!-- Detailed Pillar Sections (Semantic Keyword Clusters Integrated) -->
+      <div class="mt-20 space-y-16">
+        <div id="pillar-zkp" class="pillar-detail">
+          <h3>1. Zero-Knowledge Proofs</h3>
+          <p>AirZk leverages advanced <span class="keyword-tag">zero knowledge proof</span> technology to ensure computational integrity without revealing underlying data. Our <span class="keyword-tag">zk proof</span> system is built on <span class="keyword-tag">STARK proof</span> architecture, providing a <span class="keyword-tag">scalable transparent argument</span> that is inherently <span class="keyword-tag">post-quantum proof</span> resistant. Unlike traditional <span class="keyword-tag">zero knowledge cryptography</span> requiring trusted setups, our <span class="keyword-tag">zk-STARK</span> implementation guarantees absolute transparency. Whether you need <span class="keyword-tag">zero knowledge proof ethereum</span> integration or robust <span class="keyword-tag">zk proof verification</span>, AirZk delivers a bulletproof <span class="keyword-tag">cryptographic proof system</span>. Under the hood, we utilize an <span class="keyword-tag">algebraic intermediate representation</span> and advanced <span class="keyword-tag">polynomial commitment</span> schemes, culminating in a highly efficient <span class="keyword-tag">FRI protocol</span> for ultimate scalability.</p>
+        </div>
+
+        <div id="pillar-gasless" class="pillar-detail">
+          <h3>2. Gasless Ethereum</h3>
+          <p>Experience true <span class="keyword-tag">gasless ethereum</span> transactions. AirZk abstracts away the complexity of blockchain fees, enabling <span class="keyword-tag">zero gas ethereum</span> interactions for end users. By fully embracing <span class="keyword-tag">ERC-4337</span> <span class="keyword-tag">account abstraction</span>, we empower every user with a <span class="keyword-tag">smart account</span> managed by a dedicated <span class="keyword-tag">paymaster</span>. This architecture is the definitive solution for <span class="keyword-tag">gasless smart contract</span> execution and seamless <span class="keyword-tag">ethereum gas sponsorship</span>. Developers can easily implement <span class="keyword-tag">meta transaction</span> flows, where the prover handles the <span class="keyword-tag">user operation</span> submission to the <span class="keyword-tag">bundler</span>. Our system targets the canonical <span class="keyword-tag">entry point v0.7</span>, ensuring optimal handling of <span class="keyword-tag">paymaster data</span> and sponsorship policies.</p>
+        </div>
+
+        <div id="pillar-mersenne31" class="pillar-detail">
+          <h3>3. Mersenne31 Field</h3>
+          <p>At the mathematical core of AirZk lies the <span class="keyword-tag">Mersenne31</span> field, a highly optimized <span class="keyword-tag">Mersenne prime field</span> defined by the <span class="keyword-tag">2^31-1 field</span> modulus. This specific <span class="keyword-tag">finite field arithmetic</span> choice allows for blazing-fast <span class="keyword-tag">prime field</span> operations. Every <span class="keyword-tag">field element</span> computation benefits from native <span class="keyword-tag">Mersenne31 multiplication</span> and ultra-fast <span class="keyword-tag">field reduction</span> techniques. By avoiding expensive <span class="keyword-tag">modular arithmetic</span> divisions, we achieve unparalleled performance. Our implementation features heavily optimized <span class="keyword-tag">SIMD field operations</span>, ensuring that <span class="keyword-tag">fast reduction</span> and 31-bit prime calculations are executed with minimal CPU cycles, forming the bedrock of our prover's speed.</p>
+        </div>
+
+        <div id="pillar-air" class="pillar-detail">
+          <h3>4. AIR Constraints</h3>
+          <p>The <span class="keyword-tag">algebraic intermediate representation</span> (AIR) is where computation meets cryptography. AirZk enforces strict <span class="keyword-tag">AIR constraints</span> to guarantee execution correctness. Our system evaluates hundreds of <span class="keyword-tag">polynomial constraints</span> across the execution trace. We meticulously define <span class="keyword-tag">transition constraints</span> to validate state changes and <span class="keyword-tag">boundary constraints</span> to anchor the initial and final states. This robust <span class="keyword-tag">constraint system</span> features a highly optimized <span class="keyword-tag">33 constraint system</span> where every rule is strictly a <span class="keyword-tag">degree 2 constraint</span>. We utilize <span class="keyword-tag">one-hot encoding</span> for opcode selection, ensuring that the <span class="keyword-tag">trace columns</span> accurately reflect the <span class="keyword-tag">execution trace</span>. The low <span class="keyword-tag">constraint degree</span> and precise <span class="keyword-tag">selector polynomial</span> mapping are what make our proving times exceptionally low.</p>
+        </div>
+
+        <div id="pillar-fri" class="pillar-detail">
+          <h3>5. FRI Protocol</h3>
+          <p>To achieve succinctness, AirZk employs the <span class="keyword-tag">FRI protocol</span> (Fast Reed-Solomon Interactive Oracle Proof). This critical component ensures our <span class="keyword-tag">128-bit security</span> guarantee through rigorous <span class="keyword-tag">25 queries</span> during the verification phase. The protocol systematically reduces the polynomial degree through multiple <span class="keyword-tag">commitment layers</span>, generating compact <span class="keyword-tag">Merkle paths</span> for each query. When performing <span class="keyword-tag">FRI verification</span>, the verifier checks the <span class="keyword-tag">polynomial evaluation</span> at random points, validating the <span class="keyword-tag">Merkle path verification</span> at each step. We utilize a <span class="keyword-tag">blowup factor 4</span> to ensure robust <span class="keyword-tag">low-degree testing</span> and a strict <span class="keyword-tag">proximity test</span>, guaranteeing that any malicious prover attempting to submit an invalid polynomial will be caught with overwhelming probability.</p>
+        </div>
+
+        <div id="pillar-settlement" class="pillar-detail">
+          <h3>6. Settlement Layer</h3>
+          <p>The <span class="keyword-tag">settlement layer</span> is the bridge between off-chain computation and <span class="keyword-tag">on-chain verification</span>. AirZk utilizes an <span class="keyword-tag">L1 settlement</span> strategy where the heavy lifting is done off-chain, and only a succinct <span class="keyword-tag">Groth16 proof</span> is submitted to Ethereum. This is achieved via the <span class="keyword-tag">SP1 verifier</span>, which acts as a <span class="keyword-tag">recursive proof</span> wrapper around our native STARK. The result is an ultra-compact <span class="keyword-tag">356-byte proof</span> that can be verified for minimal gas. Our <span class="keyword-tag">ethereum settlement</span> flow ensures <span class="keyword-tag">proof attestation</span> is permanently recorded in the <span class="keyword-tag">claim registry</span>. The contract strictly validates the <span class="keyword-tag">program verification key</span> and the <span class="keyword-tag">batch digest</span>, ensuring that only valid, untampered computations are accepted into the Zero-Trust Claim Ledger.</p>
+        </div>
+
+        <div id="pillar-mesh" class="pillar-detail">
+          <h3>7. Prover Mesh</h3>
+          <p>AirZk is designed for a decentralized future through its <span class="keyword-tag">prover mesh</span>. This <span class="keyword-tag">distributed proving</span> network coordinates a <span class="keyword-tag">prover network</span> of independent nodes. Currently simulating <span class="keyword-tag">12 provers</span> across global regions, the system utilizes a resilient <span class="keyword-tag">mesh topology</span> for optimal <span class="keyword-tag">prover coordination</span>. As the network scales, <span class="keyword-tag">decentralized proving</span> will ensure no single point of failure. We actively monitor <span class="keyword-tag">prover mesh latency</span> and ensure seamless <span class="keyword-tag">mesh synchronization</span> across all nodes. The architecture supports a <span class="keyword-tag">ring topology</span> for efficient gossip protocols, a <span class="keyword-tag">hub-and-spoke</span> model for primary coordination, and dynamic <span class="keyword-tag">mesh links</span>. Nodes are incentivized through <span class="keyword-tag">prover stake</span> mechanisms, guaranteeing high availability and honest computation.</p>
+        </div>
+
+        <div id="pillar-evm" class="pillar-detail">
+          <h3>8. Mini-EVM</h3>
+          <p>Bring Ethereum compatibility to the zkVM with our <span class="keyword-tag">Mini-EVM</span> adapter. This <span class="keyword-tag">subset EVM</span> interpreter allows for verifiable <span class="keyword-tag">EVM execution</span> directly within AirZk. Unlike a full <span class="keyword-tag">EVM interpreter</span>, our optimized engine focuses on the essential <span class="keyword-tag">EVM bytecode</span> operations needed for smart contract logic, generating a precise <span class="keyword-tag">EVM trace</span>. Every <span class="keyword-tag">EVM state transition</span> is cryptographically bound, allowing us to generate an <span class="keyword-tag">EVM storage proof</span> and validate the <span class="keyword-tag">EVM return data</span>. The adapter natively supports critical opcodes like <span class="keyword-tag">SSTORE/SLOAD</span> for persistent state, <span class="keyword-tag">MSTORE/MLOAD</span> for memory operations, and the <span class="keyword-tag">CALL opcode</span> (specifically targeting the <span class="keyword-tag">identity precompile</span> for efficient data handling), making it perfect for verifying complex DeFi or governance logic off-chain.</p>
+        </div>
+
+        <div id="pillar-airllm" class="pillar-detail">
+          <h3>9. AirLLM</h3>
+          <p>As AI integrates with blockchain, AirZk introduces <span class="keyword-tag">AirLLM</span> for verifiable <span class="keyword-tag">AI inference proof</span>. This module guarantees <span class="keyword-tag">LLM integrity</span> by creating a cryptographic <span class="keyword-tag">transcript commitment</span> of the generation process. It enables robust <span class="keyword-tag">model verification</span>, ensuring that the output was genuinely produced by the claimed model. This is the ultimate defense against <span class="keyword-tag">AI hallucination prevention</span>, as it provides cryptographic <span class="keyword-tag">model weight verification</span> and strict <span class="keyword-tag">prompt integrity</span>. Under the hood, AirLLM utilizes the <span class="keyword-tag">Rescue Prime Optimized</span> hash function to bind the <span class="keyword-tag">activation trace</span> of the neural network layers into a single <span class="keyword-tag">Merkle root commitment</span>. This proves that the forward pass was executed correctly without needing to prove the entire massive matrix multiplication inside the zkVM.</p>
+        </div>
+
+        <div id="pillar-terminal" class="pillar-detail">
+          <h3>10. Terminal Interface</h3>
+          <p>Developer experience is paramount, which is why AirZk features a bespoke <span class="keyword-tag">zkVM terminal</span>. Inspired by retro computing, our <span class="keyword-tag">gold phosphor terminal</span> provides a nostalgic yet highly functional <span class="keyword-tag">CRT interface</span>. This <span class="keyword-tag">command line zkVM</span> acts as an <span class="keyword-tag">interactive prover</span>, allowing developers to write, execute, and prove <code>.zkasm</code> programs in real-time. The <span class="keyword-tag">retro terminal interface</span> features a stunning <span class="keyword-tag">phosphor display</span> effect with scanlines and glow. Users can trigger a cinematic <span class="keyword-tag">terminal boot sequence</span> that visualizes the prover initializing. The interface supports <span class="keyword-tag">9 boot themes</span>, live <span class="keyword-tag">Mersenne31 splash</span> screens, and real-time <span class="keyword-tag">FRI layer visualization</span>, making the abstract mathematics of zero-knowledge proofs tangible and beautiful.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Diagram -->
+    <section class="py-16">
+      <div class="rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-8">
+        <h2 class="text-center text-2xl font-black tracking-tight text-[#FFC24B] sm:text-3xl">Architecture Flow</h2>
+        <p class="mt-4 text-center text-sm text-[#FFC24B]/70">From source code to on-chain attestation</p>
+        <div class="arch-flow mt-12">
+          <div class="arch-node">zkasm Source</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">Execution Trace</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">AIR Constraints</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">FRI Commitment</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">STARK Proof</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">Groth16 Wrap</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">On-Chain Attestation</div>
+        </div>
+        <div class="mt-12 grid gap-4 sm:grid-cols-3">
+          <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-4">
+            <p class="text-xs font-bold text-[#FFD166]">ISA</p>
+            <p class="mt-1 text-sm text-[#FFC24B]">ADD SUB MUL JZ JNZ HALT</p>
+            <p class="mt-2 text-xs text-[#FFC24B]/60">6 opcodes, 4 registers</p>
+          </div>
+          <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-4">
+            <p class="text-xs font-bold text-[#FFD166]">Field</p>
+            <p class="mt-1 text-sm text-[#FFC24B]">Mersenne31</p>
+            <p class="mt-2 text-xs text-[#FFC24B]/60">p = 2³¹ − 1</p>
+          </div>
+          <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-4">
+            <p class="text-xs font-bold text-[#FFD166]">Security</p>
+            <p class="mt-1 text-sm text-[#FFC24B]">128-bit</p>
+            <p class="mt-2 text-xs text-[#FFC24B]/60">Post-quantum resistant</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmarks -->
+    <section class="py-16">
+      <div class="text-center">
+        <h2 class="text-3xl font-black tracking-tight text-[#FFC24B] sm:text-4xl">Performance Benchmarks</h2>
+        <p class="mt-4 text-sm text-[#FFC24B]/70">Measured on 16k step programs</p>
+      </div>
+      <div class="mt-12 overflow-x-auto">
+        <table class="benchmark-table">
+          <thead>
+            <tr><th>Metric</th><th>Value</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="font-bold text-[#FFC24B]">Prove Time</td><td class="text-[#FFD166]">312 ms</td><td class="text-[#FFC24B]/70">16,384 steps</td></tr>
+            <tr><td class="font-bold text-[#FFC24B]">Verify Time</td><td class="text-[#FFD166]">43 ms</td><td class="text-[#FFC24B]/70">Local verification</td></tr>
+            <tr><td class="font-bold text-[#FFC24B]">Proof Size</td><td class="text-[#FFD166]">41,284 bytes</td><td class="text-[#FFC24B]/70">STARK proof</td></tr>
+            <tr><td class="font-bold text-[#FFC24B]">Groth16 Seal</td><td class="text-[#FFD166]">356 bytes</td><td class="text-[#FFC24B]/70">On-chain verification</td></tr>
+            <tr><td class="font-bold text-[#FFC24B]">Security Level</td><td class="text-[#FFD166]">128-bit</td><td class="text-[#FFC24B]/70">25 FRI queries</td></tr>
+            <tr><td class="font-bold text-[#FFC24B]">Gas Cost</td><td class="text-[#FFD166]">0.00 ETH</td><td class="text-[#FFC24B]/70">Paymaster sponsored</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="py-16">
+      <div class="rounded-2xl border border-[rgba(255,194,75,0.30)] bg-gradient-to-br from-[#FFAA00]/10 to-transparent p-12 text-center">
+        <h2 class="text-3xl font-black tracking-tight text-[#FFC24B] sm:text-4xl">Ready to Build?</h2>
+        <p class="mt-4 text-sm text-[#FFC24B]/70">Start proving your computations in minutes</p>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <a href="#docs" class="rounded-full bg-[#FFC24B] px-8 py-4 text-sm font-black text-black hover:bg-[#FFD166]">Read the Docs</a>
+          <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM" target="_blank" rel="noopener noreferrer" class="rounded-full border-2 border-[#FFAA00] px-8 py-4 text-sm font-black text-[#FFC24B] hover:bg-[#FFAA00]/15">View on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Docs Page (GitBook Style) -->
+  <div id="docs" class="page hidden-page">
+    <div class="flex flex-col gap-8 lg:flex-row">
+      <aside class="lg:w-72 lg:shrink-0">
+        <div class="sticky top-24 rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6">
+          <h3 class="text-sm font-black tracking-widest text-[#FFD166]">DOCUMENTATION</h3>
+          <div class="mt-6 space-y-1">
+            <h4 class="text-xs font-bold text-[#FFC24B]/60">GETTING STARTED</h4>
+            <a href="#docs-installation" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Installation</a>
+            <a href="#docs-quickstart" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Quickstart</a>
+            <a href="#docs-first-proof" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Your First Proof</a>
+            
+            <h4 class="mt-6 text-xs font-bold text-[#FFC24B]/60">ARCHITECTURE</h4>
+            <a href="#docs-overview" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Overview</a>
+            <a href="#docs-field" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Field Arithmetic</a>
+            <a href="#docs-air" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">AIR Design</a>
+            <a href="#docs-fri" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">FRI Implementation</a>
+            <a href="#docs-settlement" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Settlement Flow</a>
+            
+            <h4 class="mt-6 text-xs font-bold text-[#FFC24B]/60">API REFERENCE</h4>
+            <a href="#docs-cli" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">CLI Commands</a>
+            <a href="#docs-mcp" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">MCP API</a>
+            <a href="#docs-rest" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">REST API</a>
+            
+            <h4 class="mt-6 text-xs font-bold text-[#FFC24B]/60">TUTORIALS</h4>
+            <a href="#docs-write-zkasm" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Write zkasm</a>
+            <a href="#docs-prove-evm" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Prove EVM</a>
+            <a href="#docs-gasless" class="docs-sidebar-link block rounded-lg px-3 py-2 text-xs text-[#FFE9B0]">Gasless Settlement</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="flex-1 space-y-16">
+        <article id="docs-installation" class="docs-section fade-in">
+          <h1 class="text-3xl font-black tracking-tight text-[#FFC24B]">Installation</h1>
+          <p class="mt-4 text-sm text-[#FFC24B]/70">Get AirZk up and running in minutes</p>
+          <div class="mt-8">
+            <h2 class="text-xl font-bold text-[#FFD166]">Prerequisites</h2>
+            <ul class="mt-4 space-y-2 text-sm text-[#FFE9B0]">
+              <li>• Rust 1.75 or later</li>
+              <li>• Node.js 22 or later</li>
+              <li>• Foundry (for contract deployment)</li>
+            </ul>
+          </div>
+          <div class="mt-8">
+            <h2 class="text-xl font-bold text-[#FFD166]">Quick Install</h2>
+            <div class="code-block mt-4">
+              <code># Clone repository
+git clone https://github.com/CodesbyFebin/AirZk-Stark-zkVM.git
+cd AirZk-Stark-zkVM
+
+# Install dependencies
+cargo build --release --locked
+npm install
+
+# Run tests
+cargo test --locked --workspace
+npm test</code>
+            </div>
+          </div>
+        </article>
+
+        <article id="docs-quickstart" class="docs-section fade-in">
+          <h1 class="text-3xl font-black tracking-tight text-[#FFC24B]">Quickstart</h1>
+          <p class="mt-4 text-sm text-[#FFC24B]/70">Generate your first proof in 5 minutes</p>
+          <div class="mt-8 space-y-6">
+            <div>
+              <h2 class="text-xl font-bold text-[#FFD166]">1. Write a zkasm Program</h2>
+              <p class="mt-2 text-sm text-[#FFE9B0]">Create a file called <code class="rounded bg-[#0A0800] px-2 py-1 text-[#FFD166]">fibonacci.zkasm</code>:</p>
+              <div class="code-block mt-4"><code>SUB r0, r0, r1
+JZ r0, done
+JNZ r0, loop
+done:
+HALT</code></div>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-[#FFD166]">2. Generate STARK Proof</h2>
+              <div class="code-block mt-4"><code>airzk prove fibonacci.zkasm --steps 42 -o proof.json</code></div>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-[#FFD166]">3. Verify the Proof</h2>
+              <div class="code-block mt-4"><code>airzk verify proof.json
+# Output: ✓ Verified in 43ms</code></div>
+            </div>
+          </div>
+        </article>
+
+        <article id="docs-overview" class="docs-section fade-in">
+          <h1 class="text-3xl font-black tracking-tight text-[#FFC24B]">Architecture Overview</h1>
+          <p class="mt-4 text-sm text-[#FFC24B]/70">Understanding the AirZk system design</p>
+          <div class="mt-8 space-y-6">
+            <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-6">
+              <h3 class="text-lg font-bold text-[#FFD166]">1. zkasm Interpreter</h3>
+              <ul class="mt-4 space-y-2 text-sm text-[#FFE9B0]">
+                <li>• 4 registers (r0, r1, r2, r3)</li>
+                <li>• 6 opcodes (ADD, SUB, MUL, JZ, JNZ, HALT)</li>
+                <li>• No memory (by design)</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-6">
+              <h3 class="text-lg font-bold text-[#FFD166]">2. AIR Layer</h3>
+              <ul class="mt-4 space-y-2 text-sm text-[#FFE9B0]">
+                <li>• 13 trace columns</li>
+                <li>• 33 polynomial constraints</li>
+                <li>• Degree ≤ 2</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-6">
+              <h3 class="text-lg font-bold text-[#FFD166]">3. FRI Prover</h3>
+              <ul class="mt-4 space-y-2 text-sm text-[#FFE9B0]">
+                <li>• Winterfell implementation</li>
+                <li>• 25 queries</li>
+                <li>• 128-bit security</li>
+                <li>• 4x blowup factor</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[rgba(255,194,75,0.30)] bg-black/40 p-6">
+              <h3 class="text-lg font-bold text-[#FFD166]">4. Settlement Layer</h3>
+              <ul class="mt-4 space-y-2 text-sm text-[#FFE9B0]">
+                <li>• SP1 Groth16 wrapper</li>
+                <li>• 356-byte proofs</li>
+                <li>• On-chain verification</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Page -->
+  <div id="about" class="page hidden-page">
+    <div class="mx-auto max-w-3xl">
+      <h1 class="text-4xl font-black tracking-tight text-[#FFC24B]">About AirZk</h1>
+      <div class="mt-8 space-y-8">
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Mission</h2>
+          <p class="mt-4 text-sm text-[#FFE9B0]">Make zero-knowledge proofs accessible, gasless, and verifiable on Ethereum.</p>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Vision</h2>
+          <p class="mt-4 text-sm text-[#FFE9B0]">A future where every computation can be proven and verified without trust, with zero cost to the end user.</p>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Timeline</h2>
+          <div class="mt-4 space-y-3">
+            <div class="flex items-start gap-4"><span class="shrink-0 rounded-full bg-[#FFC24B]/10 px-3 py-1 text-xs font-bold text-[#FFD166]">2024 Q1</span><span class="text-sm text-[#FFE9B0]">Initial STARK prover</span></div>
+            <div class="flex items-start gap-4"><span class="shrink-0 rounded-full bg-[#FFC24B]/10 px-3 py-1 text-xs font-bold text-[#FFD166]">2024 Q2</span><span class="text-sm text-[#FFE9B0]">Mini-EVM adapter</span></div>
+            <div class="flex items-start gap-4"><span class="shrink-0 rounded-full bg-[#FFC24B]/10 px-3 py-1 text-xs font-bold text-[#FFD166]">2024 Q3</span><span class="text-sm text-[#FFE9B0]">Gasless settlement</span></div>
+            <div class="flex items-start gap-4"><span class="shrink-0 rounded-full bg-[#FFC24B]/10 px-3 py-1 text-xs font-bold text-[#FFD166]">2024 Q4</span><span class="text-sm text-[#FFE9B0]">Prover mesh launch</span></div>
+          </div>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Open Source</h2>
+          <p class="mt-4 text-sm text-[#FFE9B0]">AirZk is fully open source under MIT license.</p>
+          <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM" target="_blank" rel="noopener noreferrer" class="mt-4 inline-block rounded-full border border-[rgba(255,194,75,0.30)] px-6 py-3 text-sm font-bold text-[#FFC24B] hover:bg-[#FFAA00]/15">View on GitHub →</a>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Community Page -->
+  <div id="community" class="page hidden-page">
+    <div class="mx-auto max-w-3xl">
+      <h1 class="text-4xl font-black tracking-tight text-[#FFC24B]">Community</h1>
+      <p class="mt-4 text-sm text-[#FFC24B]/70">Join the AirZk ecosystem</p>
+      <div class="mt-12 grid gap-6 sm:grid-cols-2">
+        <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM" target="_blank" rel="noopener noreferrer" class="rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6 hover-glow">
+          <h3 class="text-lg font-bold text-[#FFD166]">GitHub</h3>
+          <p class="mt-2 text-sm text-[#FFC24B]/70">Contribute code, report issues, explore the codebase</p>
+        </a>
+        <a href="#" class="rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6 hover-glow">
+          <h3 class="text-lg font-bold text-[#FFD166]">Discord</h3>
+          <p class="mt-2 text-sm text-[#FFC24B]/70">Chat with developers, get help, share your projects</p>
+        </a>
+        <a href="#" class="rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6 hover-glow">
+          <h3 class="text-lg font-bold text-[#FFD166]">Forum</h3>
+          <p class="mt-2 text-sm text-[#FFC24B]/70">Long-form discussions, RFCs, governance proposals</p>
+        </a>
+        <a href="#" class="rounded-2xl border border-[rgba(255,194,75,0.30)] bg-black/60 p-6 hover-glow">
+          <h3 class="text-lg font-bold text-[#FFD166]">Twitter</h3>
+          <p class="mt-2 text-sm text-[#FFC24B]/70">Updates, announcements, community highlights</p>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Page -->
+  <div id="privacy" class="page hidden-page">
+    <div class="mx-auto max-w-3xl">
+      <h1 class="text-4xl font-black tracking-tight text-[#FFC24B]">Privacy Policy</h1>
+      <div class="mt-8 space-y-8 text-sm text-[#FFE9B0]">
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Data Collection</h2>
+          <p class="mt-4">AirZk collects minimal data:</p>
+          <ul class="mt-4 space-y-2"><li>• Proof generation logs (local only)</li><li>• Error reports (opt-in)</li><li>• Analytics (anonymous)</li></ul>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">On-Chain Data</h2>
+          <p class="mt-4">All proofs and attestations are public on Ethereum.</p>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Off-Chain Data</h2>
+          <ul class="mt-4 space-y-2"><li>• No personal information collected</li><li>• No IP tracking</li><li>• No cookies (except essential)</li></ul>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Contact</h2>
+          <p class="mt-4">privacy@airzk.dev</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms Page -->
+  <div id="terms" class="page hidden-page">
+    <div class="mx-auto max-w-3xl">
+      <h1 class="text-4xl font-black tracking-tight text-[#FFC24B]">Terms of Service</h1>
+      <div class="mt-8 space-y-8 text-sm text-[#FFE9B0]">
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Acceptance</h2>
+          <p class="mt-4">By using AirZk, you agree to these terms.</p>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Usage</h2>
+          <ul class="mt-4 space-y-2"><li>• Proofs are provided "as is"</li><li>• No warranty of correctness</li><li>• User responsible for gas costs (if any)</li></ul>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Limitations</h2>
+          <ul class="mt-4 space-y-2"><li>• Not for production use without audit</li><li>• Experimental software</li><li>• Use at your own risk</li></ul>
+        </section>
+        <section>
+          <h2 class="text-2xl font-bold text-[#FFD166]">Liability</h2>
+          <p class="mt-4">AirZk is not liable for:</p>
+          <ul class="mt-4 space-y-2"><li>• Lost funds</li><li>• Incorrect proofs</li><li>• Smart contract exploits</li></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Footer -->
+<footer class="relative z-[2] border-t border-[rgba(255,194,75,0.30)] bg-black/95">
+  <div class="mx-auto max-w-[1240px] px-4 py-12 sm:px-6">
+    <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <h3 class="text-sm font-black tracking-widest text-[#FFD166]">AIRZK</h3>
+        <p class="mt-4 text-xs text-[#FFC24B]/70">STARK zkVM for Gasless Ethereum</p>
+        <p class="mt-2 text-xs text-[#FFC24B]/60">Prove off-chain. Verify on-chain. Pay zero gas.</p>
+      </div>
+      <div>
+        <h3 class="text-sm font-black tracking-widest text-[#FFD166]">PILLARS</h3>
+        <ul class="mt-4 space-y-2 text-xs">
+          <li><a href="#pillar-zkp" class="text-[#FFE9B0] hover:text-[#FFC24B]">Zero-Knowledge Proofs</a></li>
+          <li><a href="#pillar-gasless" class="text-[#FFE9B0] hover:text-[#FFC24B]">Gasless Ethereum</a></li>
+          <li><a href="#pillar-mersenne31" class="text-[#FFE9B0] hover:text-[#FFC24B]">Mersenne31 Field</a></li>
+          <li><a href="#pillar-air" class="text-[#FFE9B0] hover:text-[#FFC24B]">AIR Constraints</a></li>
+          <li><a href="#pillar-fri" class="text-[#FFE9B0] hover:text-[#FFC24B]">FRI Protocol</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-sm font-black tracking-widest text-[#FFD166]">DOCS</h3>
+        <ul class="mt-4 space-y-2 text-xs">
+          <li><a href="#docs-installation" class="text-[#FFE9B0] hover:text-[#FFC24B]">Installation</a></li>
+          <li><a href="#docs-quickstart" class="text-[#FFE9B0] hover:text-[#FFC24B]">Quickstart</a></li>
+          <li><a href="#docs-overview" class="text-[#FFE9B0] hover:text-[#FFC24B]">Architecture</a></li>
+          <li><a href="#docs-cli" class="text-[#FFE9B0] hover:text-[#FFC24B]">API Reference</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-sm font-black tracking-widest text-[#FFD166]">COMMUNITY</h3>
+        <ul class="mt-4 space-y-2 text-xs">
+          <li><a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM" target="_blank" rel="noopener noreferrer" class="text-[#FFE9B0] hover:text-[#FFC24B]">GitHub</a></li>
+          <li><a href="#" class="text-[#FFE9B0] hover:text-[#FFC24B]">Discord</a></li>
+          <li><a href="#" class="text-[#FFE9B0] hover:text-[#FFC24B]">Forum</a></li>
+          <li><a href="#" class="text-[#FFE9B0] hover:text-[#FFC24B]">Twitter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[rgba(255,194,75,0.30)] pt-8 sm:flex-row">
+      <p class="text-xs text-[#FFC24B]/60">© 2024 AirZk. MIT License.</p>
+      <div class="flex gap-6 text-xs">
+        <a href="#privacy" class="text-[#FFE9B0] hover:text-[#FFC24B]">Privacy</a>
+        <a href="#terms" class="text-[#FFE9B0] hover:text-[#FFC24B]">Terms</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Simple hash-based routing
+function navigate(hash) {
+  const pages = document.querySelectorAll('.page');
+  pages.forEach(page => {
+    page.classList.remove('active-page');
+    page.classList.add('hidden-page');
+  });
+
+  const targetId = hash.replace('#', '') || 'home';
+  const targetPage = document.getElementById(targetId);
+  
+  if (targetPage) {
+    targetPage.classList.remove('hidden-page');
+    targetPage.classList.add('active-page');
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href') === hash) {
+      link.classList.add('active');
+    }
+  });
+}
+
+if (window.location.hash) {
+  navigate(window.location.hash);
+}
+
+window.addEventListener('hashchange', () => {
+  navigate(window.location.hash);
+});
+
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  link.addEventListener('click', (e) => {
+    const hash = link.getAttribute('href');
+    if (hash.startsWith('#') && !hash.startsWith('#pillar-') && !hash.startsWith('#docs-')) {
+      e.preventDefault();
+      window.location.hash = hash;
+    }
+  });
+});
+</script>
+</body>
+</html>

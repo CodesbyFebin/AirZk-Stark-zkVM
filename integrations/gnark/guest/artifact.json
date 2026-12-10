@@ -1,0 +1,8 @@
+{
+  "program": "AirZk — zkvm.host settlement guest",
+  "sdk_version": "6.10.0",
+  "groth16_circuit_version": "6.1.0",
+  "elf": "elf/airzk-settlement-guest",
+  "elf_sha256": "ca96235e441127af54b46155311d16ba7e5a9f8de7bd292f752037afcdd20107",
+  "program_vkey": "0x00c00078c3e1d7c990aff6a2bdca3501657b45f8ebd010eb4c544737ebb16082"
+}

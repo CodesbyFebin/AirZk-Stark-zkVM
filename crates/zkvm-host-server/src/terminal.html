@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirZk — zkvm.host</title>
+<style>
+:root{color-scheme:dark;--ink:#efedcf;--muted:#ab9d74;--amber:#ffbb48;--line:#594016;--panel:#14110a;--bg:#080704}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+header{padding:16px clamp(16px,5vw,56px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
+header strong{color:var(--amber);font-size:18px}main{max-width:1160px;margin:auto;padding:clamp(16px,4vw,45px)}
+.hero{display:grid;grid-template-columns:1fr minmax(180px,1fr);align-items:center;min-height:190px;border-bottom:1px solid var(--line);margin-bottom:25px;overflow:hidden}
+.wordmark{text-align:right;border-left:1px solid var(--line);padding:8px 12px;color:var(--amber);font-size:clamp(34px,8vw,106px);font-weight:800;letter-spacing:-.1em;line-height:1.05;text-shadow:0 0 28px #a3642455}.wordmark small{display:block;letter-spacing:.08em;font-size:clamp(10px,2vw,19px);font-weight:500;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,52px);line-height:1.1;color:var(--amber);margin:0}p{color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+section{border:1px solid var(--line);background:var(--panel);padding:18px;min-width:0}
+h2{color:var(--amber);font-size:16px;margin:0 0 14px}
+label{display:block;color:var(--muted);margin-bottom:5px}textarea,input,select,button{font:inherit;color:inherit;border:1px solid var(--line);background:#0b0906;padding:8px}
+textarea{width:100%;min-height:240px;resize:vertical;display:block;color:#d3efb0}input{width:112px}
+.controls,.actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{cursor:pointer}button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.primary{background:var(--amber);color:var(--bg);font-weight:700}button:disabled{opacity:.52;cursor:default}
+pre{overflow:auto;max-height:360px;min-height:180px;color:#d3efb0;margin:0;font:inherit;white-space:pre}
+#status{min-height:46px;color:var(--amber);margin:10px 0 0}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.hero{grid-template-columns:1.3fr 1fr;min-height:135px}.wordmark{padding-right:5px}}
+</style>
+</head>
+<body>
+<header><strong>AirZk — zkvm.host</strong><span>Local terminal</span></header>
+<main>
+  <div class="hero"><div><h1>STARK Terminal</h1><p>Run, prove, and verify an AirZk program.</p></div><div class="wordmark" aria-hidden="true">AirZk<small>zkvm.host</small></div></div>
+  <div class="workspace">
+    <section>
+      <h2>Program</h2>
+      <label for="source">AirZk assembly</label>
+      <textarea id="source" spellcheck="false">MOV r0, 0
+MOV r1, 1
+ADD r2, r0, r1
+MOV r0, r1
+MOV r1, r2
+JMP 2</textarea>
+      <div class="controls">
+        <div><label for="steps">Step budget</label><input id="steps" type="number" value="42" min="1" max="16384"></div>
+        <div><label for="preset">Example</label><select id="preset"><option>Fibonacci</option><option>Multiply</option><option>Subtract</option></select></div>
+      </div>
+      <div class="actions"><button id="run">Run</button><button id="prove" class="primary">Prove</button><button id="verify" disabled>Verify</button></div>
+    </section>
+    <section>
+      <h2>Output</h2>
+      <pre id="output" tabindex="0">Run a program to see its trace.</pre>
+      <p id="status" role="status"></p>
+      <button id="download" disabled>Download receipt</button>
+    </section>
+  </div>
+</main>
+<script>
+const field = id => document.getElementById(id);
+const presets = { Fibonacci: field("source").value, Multiply: "MOV r0, 6\nMUL r2, r0, 7\nHALT", Subtract: "MOV r0, 8\nSUB r2, r0, 5\nHALT" };
+let receipt, proofSource, busy = false;
+function updateButtons() {
+  field("run").disabled = busy;
+  field("prove").disabled = busy;
+  field("verify").disabled = busy || !receipt || proofSource !== field("source").value ||
+    receipt.public_inputs.steps !== Number(field("steps").value);
+  field("download").disabled = busy || !receipt;
+}
+field("preset").onchange = () => { field("source").value = presets[field("preset").value]; updateButtons(); };
+field("source").oninput = updateButtons;
+field("steps").oninput = updateButtons;
+async function request(action) {
+  const source = field("source").value;
+  const steps = Number(field("steps").value);
+  if (!Number.isInteger(steps) || steps < 1 || steps > 16384) {
+    field("status").textContent = "Enter an integer between 1 and 16384.";
+    return;
+  }
+  busy = true;
+  updateButtons();
+  field("status").textContent = {run: "Executing…", prove: "Generating STARK…", verify: "Verifying STARK…"}[action];
+  try {
+    const body = action === "verify" ? { source, expected: receipt.public_inputs, receipt } : { source, steps };
+    const response = await fetch("/api/" + action, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    if (!response.ok) {
+      const message = await response.text();
+      let reason;
+      try { reason = JSON.parse(message).error; } catch { reason = message; }
+      throw new Error(reason || "Request failed (" + response.status + ")");
+    }
+    const data = await response.json();
+    if (action === "run") {
+      const heading = data.halted ? "HALT reached" : "Step budget reached";
+      const rows = data.trace.slice(0, 250).map(r => [r.step, r.pc, r.op, ...r.registers].join("\t"));
+      field("output").textContent = heading + "\n" + "r0, r1, r2 = " + data.public_inputs.output.join(", ") +
+        "\n\nstep\tpc\top\tr0\tr1\tr2\n" + rows.join("\n") + (data.trace.length > 250 ? "\n… first 250 rows" : "");
+    } else if (action === "prove") {
+      receipt = data;
+      proofSource = source;
+      field("output").textContent = "Claim ID\n" + data.claim_id +
+        "\n\nPublic registers\n" + data.public_inputs.output.join(", ") +
+        "\n\nSTARK size\n" + ((data.proof_bytes.length - 2) / 2).toLocaleString() + " bytes";
+    }
+    field("status").textContent = { run: "Execution complete.", prove: "Proof generated and verified locally.", verify: "Proof verified locally." }[action];
+  } catch (error) {
+    field("status").textContent = error.message;
+  } finally {
+    busy = false;
+    updateButtons();
+  }
+}
+for (const action of ["run", "prove", "verify"]) field(action).onclick = () => request(action);
+field("download").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], {type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "airzk-proof.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+</script>
+</body></html>

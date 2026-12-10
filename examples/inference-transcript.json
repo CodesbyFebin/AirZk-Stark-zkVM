@@ -1,0 +1,9 @@
+{
+  "kind": "inference_transcript",
+  "model": "demo-model",
+  "compression": "4bit",
+  "inputTokens": [1, 5, 9],
+  "generatedTokens": [42, 102],
+  "text": "AirZk — zkvm.host",
+  "proof": null
+}

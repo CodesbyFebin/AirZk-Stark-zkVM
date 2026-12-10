@@ -1,0 +1,15 @@
+[package]
+name = "airzk-seal-audit"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+sp1-verifier = "=6.10.0"
+serde_json = "1"
+hex = "0.4"
+
+[[test]]
+name = "seal_verify"
+path = "seal_verify.rs"

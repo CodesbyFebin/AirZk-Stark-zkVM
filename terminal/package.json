@@ -1,0 +1,37 @@
+{
+  "name": "airzk-zkvm-host",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3000",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 3000",
+    "prisma:push": "prisma db push",
+    "prisma:generate": "prisma generate",
+    "db:init": "node scripts/init-db.mjs",
+    "test:core": "node --import tsx scripts/test-core.ts",
+    "test:api": "node --import tsx scripts/test-api.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.16.2",
+    "lucide-react": "^0.548.0",
+    "next": "16.5.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.16",
+    "@types/node": "^24.7.2",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "prisma": "6.16.2",
+    "tailwindcss": "^4.1.16",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "prisma@6.16.2": true,
+    "@prisma/client@6.16.2": true
+  }
+}

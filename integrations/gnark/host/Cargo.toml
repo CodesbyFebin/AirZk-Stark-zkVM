@@ -1,0 +1,20 @@
+[package]
+name = "airzk-gnark"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace]
+
+[features]
+network = ["sp1-sdk/network"]
+native-gnark = ["sp1-sdk/native-gnark"]
+
+[dependencies]
+airzk-core = { path = "../../../crates/airzk-core", default-features = false }
+anyhow = "1"
+hex = "0.4"
+serde_json = "1"
+sp1-sdk = "=6.10.0"
+sp1-verifier = "=6.10.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --black:#000000;
+  --ink:#0A0800;
+  --gold:#FFC24B;
+  --gold-light:#FFD166;
+  --amber:#FFAA00;
+  --orange:#FF6B00;
+  --paper:#FFF8E6;
+  --muted:#A99F7A;
+  --line:#2A2100;
+  --surface:#0A0800;
+  --card:#121000;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--black);color:#FFF8E6;font-family:'Space Grotesk',system-ui,-apple-system,Segoe UI,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace}
+a{color:inherit}
+button{cursor:pointer}
+::selection{background:var(--gold);color:#000}
+.terminal-bg{background:#050300}
+.gold-text{color:var(--gold)}
+.gold-grad{background:linear-gradient(135deg,#FFD166 0%,#FFC24B 38%,#FFAA00 68%,#FF6B00 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn-gold{background:linear-gradient(135deg,#FFD166,#FFAA00);color:#000;font-weight:700;border:1px solid #FFD166}
+.btn-gold:hover{filter:brightness(1.08)}
+.btn-outline{border:1px solid #FFC24B;color:#FFD166;background:transparent}
+.btn-outline:hover{background:#1A1400}
+.chip{border:1px solid #3A2E00;background:#171200;color:#FFD166;border-radius:999px;padding:4px 10px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.card:hover{border-color:#6B5200}
+input,textarea,select{background:#0D0A00;border:1px solid #3A2E00;color:#FFF8E6;border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:#FFC24B;box-shadow:0 0 0 3px rgba(255,194,75,.18)}
+.codeblock{background:#050300;border:1px solid #2A2100;border-radius:12px;overflow:hidden}
+.codeblock pre{overflow-x:auto;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.65;color:#FFE9A8;white-space:pre}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;padding:10px 12px;border-bottom:1px solid #3A2E00;color:#FFD166;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+td{padding:10px 12px;border-bottom:1px solid #1D1800;vertical-align:top;overflow-wrap:anywhere}
+.bar-track{height:10px;background:#221A00;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#FFD166,#FF6B00);border-radius:999px;transition:width 900ms ease}
+.diamond{width:34px;height:34px;background:linear-gradient(135deg,#FFD166,#FF6B00);transform:rotate(45deg);border-radius:6px;display:grid;place-items:center;flex-shrink:0}
+.diamond span{transform:rotate(-45deg);font-weight:800;color:#000;font-size:16px}
+.navlink{padding:8px 10px;border-radius:999px;font-size:14px;white-space:nowrap}
+.navlink:hover,.navlink.active{background:#1D1700;color:#FFD166}
+.caret{font-size:10px}
+details summary{list-style:none;cursor:pointer}
+.prose p{color:#D8CF9E;line-height:1.7;margin:10px 0}
+.prose h3{color:#FFD166;margin-top:22px}
+.prose li{color:#D8CF9E;line-height:1.6;margin:5px 0}
+.blink{animation:blink 1s step-start infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.scanlines{background:repeating-linear-gradient(to bottom,rgba(255,194,75,0.03) 0px,rgba(255,194,75,0.03) 1px,transparent 1px,transparent 3px);pointer-events:none}
+.gold-glow{text-shadow:0 0 18px rgba(255,170,0,0.65),0 0 42px rgba(255,170,0,0.32)}
+.gold-glow-soft{text-shadow:0 0 10px rgba(255,194,75,0.55)}
+.topic-tag{display:inline-block;background:rgba(255,194,75,0.1);color:#FFD166;padding:2px 8px;border-radius:4px;font-size:0.75rem;margin-right:4px;margin-bottom:4px;border:1px solid rgba(255,194,75,0.2)}
+@keyframes landingFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.landing-float{animation:landingFloat 4.2s ease-in-out infinite}
+@keyframes landingPulse{0%,100%{opacity:0.75;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+.landing-pulse{animation:landingPulse 3.2s ease-in-out infinite}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+.landing-orbit{animation:orbitSpin 22s linear infinite}
+@keyframes pulseSoft{0%,100%{opacity:1}50%{opacity:0.45}}
+.pulse-soft{animation:pulseSoft 1.6s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.35}}
+.live-dot{width:8px;height:8px;border-radius:999px;background:#FFAA00;animation:pulseDot 1.4s infinite}
+.scroll-x{overflow-x:auto}

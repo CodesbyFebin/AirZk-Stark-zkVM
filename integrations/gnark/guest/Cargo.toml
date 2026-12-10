@@ -1,0 +1,12 @@
+[package]
+name = "airzk-settlement-guest"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+airzk-core = { path = "../../../crates/airzk-core", default-features = false }
+serde_json = "1"
+sp1-zkvm = "=6.10.0"

@@ -1,0 +1,12 @@
+target/
+**/target/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+node_modules/
+*.pyc
+/contracts/out/
+/contracts/cache/
+
+.env
+.env.*

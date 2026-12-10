@@ -1,0 +1,122 @@
+// AirZk — zkvm.host · Prisma schema (SQLite)
+// Zero-Trust Claim Ledger + receipts + settlements + settings + boot sessions + MCP calls
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AirzkSetting {
+  id        String   @id @default(cuid())
+  slot      String   @unique @default("primary")
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model BootSession {
+  id         String   @id @default(cuid())
+  themeId    String
+  speed      String
+  fieldOps   Int
+  proveMs    Float
+  verifyMs   Float
+  proofSize  Int
+  merkleRoot String
+  selfTest   Json
+  lines      Json
+  createdAt  DateTime @default(now())
+}
+
+model Receipt {
+  id           String   @id @default(cuid())
+  label        String
+  backend      String
+  programHash  String
+  programSrc   String
+  steps        Int
+  traceRows    Int
+  proveMs      Float
+  verifyMs     Float
+  sizeBytes    Int
+  proofBytes   String // hex
+  publicInputs String // hex
+  merkleRoot   String
+  result       Json
+  constraints  Int
+  queries      Int
+  l1Ready      Boolean  @default(false)
+  payloadKind  String   @default("zkasm")
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Settlement {
+  id             String   @id @default(cuid())
+  receiptId      String
+  receiptLabel   String
+  userOpHash     String
+  txHash         String
+  sender         String
+  paymaster      String
+  entryPoint     String
+  bundler        String
+  callGasLimit   Int
+  gasSponsored   Int
+  userCostWei    Int      @default(0)
+  status         String   @default("SIMULATED")
+  pipeline       Json
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Claim {
+  id          String   @id @default(cuid())
+  settlementId String?
+  receiptId   String?
+  subject     String
+  claimType   String
+  statement   String
+  payload     Json
+  anchoredAt  DateTime @default(now())
+
+  @@index([anchoredAt])
+}
+
+model GaslessState {
+  id              String  @id @default("primary")
+  paymaster       String
+  entryPoint      String
+  bundler         String
+  treasuryWei     String
+  sponsoredWei    String  @default("0")
+  gasSponsoredEvm Int     @default(0)
+  opsCount        Int     @default(0)
+}
+
+model McpCall {
+  id        String   @id @default(cuid())
+  tool      String
+  args      Json
+  ok        Boolean
+  result    Json
+  createdAt DateTime @default(now())
+}
+
+// Operator-authored .zkasm programs (added via `run new` / `run upload` / program editor)
+model UserProgram {
+  id         String   @id @default(cuid())
+  name       String   @unique // slug, e.g. "my_gcd.airzk"
+  src        String
+  runs       Int      @default(0)
+  proves     Int      @default(0)
+  lastResult Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
