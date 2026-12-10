@@ -6,159 +6,362 @@
 [![Rust 1.87+](https://img.shields.io/badge/rust-1.87%2B-orange.svg)](https://www.rust-lang.org)
 [![Node 22.13+](https://img.shields.io/badge/node-22.13%2B-green.svg)](https://nodejs.org)
 
-AirZk runs bounded programs, proves supported computations, and prepares a Groth16-backed Sepolia attestation. This repository includes the Rust CLI and host server, the Next.js terminal, Solidity contracts, the SP1 guest and host, the sponsored relayer, and the staged Sepolia proof.
+AirZk is a Rust zkVM. It executes a small bounded ISA over the Goldilocks field,
+proves the execution with a Winterfell STARK, wraps that in an SP1 Groth16 seal,
+and attests the result on Ethereum Sepolia through a registry contract that pins
+the guest by program key and the verifier by runtime codehash.
+
+## TL;DR
+
+| | |
+|---|---|
+| **What** | A STARK zkVM with an on-chain settlement path |
+| **Field** | Goldilocks, `2^64 − 2^32 + 1`, cubic extension |
+| **ISA** | 7 ops · 3 registers · trace width 4 |
+| **Proof** | Winterfell STARK, 40 queries, blowup 16 |
+| **Settlement** | SP1 Groth16 (SDK 6.10.0, circuit 6.1.0) → `AttestedVerifier` on Sepolia |
+| **Status** | 0.1.0 · MIT · CI green · seal staged, not yet broadcast |
+| **Requires** | Rust 1.87+ · Node 22.13+ (terminal only) |
 
 ## Contents
 
-- [Marketing site and boot terminal](#marketing-site-and-boot-terminal)
-- [Run the local stack](#run-the-local-stack)
-- [Security and architecture](#security-and-architecture)
+- [What AirZk is](#what-airzk-is)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [CLI reference](#cli-reference)
+- [Environment variables](#environment-variables)
+- [Project structure](#project-structure)
+- [Testing and CI](#testing-and-ci)
+- [Security and architecture notes](#security-and-architecture-notes)
 - [Release limits](#release-limits)
-- [Sepolia](#sepolia)
-- [Verification](#verification)
-- [Optional upstream adapters](#optional-upstream-adapters)
+- [Sepolia settlement](#sepolia-settlement)
 - [Troubleshooting](#troubleshooting)
+- [Repository statistics](#repository-statistics)
 - [Contributing](#contributing)
 - [License](#license)
 
-## Marketing site and boot terminal
+## What AirZk is
 
-Run the included production bundles with Node.js 22.13 or later.
+Most zkVM demos stop at "a proof verified locally". AirZk carries the proof all
+the way to a chain: a native STARK over a bounded ISA, a RISC-V guest that
+re-verifies it inside SP1, a Groth16 wrapper the EVM can check, and a Solidity
+registry that records claims once the seal validates.
 
-```bash
-cd web-exports
-npm start
+Three proof profiles share that pipeline:
+
+- **Native** — the 7-op ISA below, proved directly as a Winterfell STARK.
+- **Mini-EVM** — a bounded EVM subset covering the implemented opcode, memory and
+  storage behaviour.
+- **AirLLM** — an RPO commitment over a routing transcript. Model execution and
+  inference correctness are explicitly outside that statement.
+
+## Architecture
+
+### The ISA
+
+Seven opcodes, three registers, one program counter. The trace width is
+`REGISTERS + 1 = 4`.
+
+| Op | Effect |
+|---|---|
+| `MOV r, imm` | Load an immediate into a register |
+| `ADD r, s` | `r ← r + s` in the field |
+| `SUB r, s` | `r ← r − s` |
+| `MUL r, s` | `r ← r × s` |
+| `JMP target` | Unconditional jump |
+| `NOP` | No effect, advances the counter |
+| `HALT` | Stops execution; the flag is sticky |
+
+Programs are assembled from text (`examples/fibonacci.zkasm`), from a mini-EVM
+bytecode blob (`examples/call-store-return.mevm`), or from an inference
+transcript (`examples/inference-transcript.json`).
+
+### The AIR
+
+The AIR lives in `crates/airzk-core/src/stark.rs`. It enforces three things
+across each transition:
+
+- **One-hot selectors.** Exactly one instruction is active per row.
+- **Register transitions.** Each row's registers follow from the previous row's
+  according to the selected opcode.
+- **Counter transitions.** `pc` advances by one, or jumps to the target, or the
+  halt flag stays set once set.
+
+`proof_options()` fixes the parameters: 40 queries, blowup factor 16,
+`FieldExtension::Cubic`, FRI folding 4, remainder max degree 31.
+
+### The prover
+
+1. Execute the program, recording a 4-column trace.
+2. Commit to the trace and its low-degree extension.
+3. Run the FRI protocol and emit a STARK proof.
+4. `airzk verify` checks the proof against the program and expected output.
+
+### Settlement flow
+
+```
+program ──run──> trace ──prove──> STARK receipt
+                                      │
+                          wrap (SP1 guest verifies it)
+                                      │
+                             Groth16 seal (356 B)
+                                      │
+                     attest(claims, seal) → AttestedVerifier
+                                      │
+                        ClaimAttested + BatchAttested
 ```
 
-Open http://127.0.0.1:3000 for the marketing site or
-http://127.0.0.1:3000/terminal/ for the boot terminal demo. Use
-`PORT=3001 npm start` if the Next.js terminal is running on port 3000.
-See the [web exports README](web-exports/README.md) for rebuild steps and
-the distinction between the demo and the Next.js terminal.
+The digest the guest commits is
+`keccak256(abi.encode(DOMAIN, chainid, registry, sortedClaims))`. The registry
+recomputes it, checks the seal, and only then records the claims.
 
-## Run the local stack
+## Tech stack
 
-Install Rust 1.87 or later, Node.js 22.13 or later, and npm. Dependency installation uses the public package registries.
+| Layer | What |
+|---|---|
+| Proof system | Winterfell (Goldilocks, cubic extension) |
+| Guest | SP1, SDK 6.10.0, Groth16 circuit 6.1.0 |
+| Contracts | Solidity 0.8.26, Foundry |
+| CLI | Rust, edition 2024, `rust-version = 1.87` |
+| Terminal | Next.js, React, TypeScript, Prisma + SQLite |
+| Relayer | Node, ERC-4337 v0.7 via MEE |
+
+## Quick start
 
 ```bash
+git clone https://github.com/CodesbyFebin/AirZk-Stark-zkVM.git
+cd AirZk-Stark-zkVM
+
 cargo build --release --locked
 export AIRZK_BIN="$PWD/target/release/airzk"
+
+# Run a program and print its trace
+"$AIRZK_BIN" run examples/fibonacci.zkasm --steps 42
+
+# Prove it
+"$AIRZK_BIN" prove examples/fibonacci.zkasm --steps 42 -o receipt.json
+
+# Verify against the program and expected output
+"$AIRZK_BIN" verify examples/fibonacci.zkasm receipt.json
+```
+
+The terminal:
+
+```bash
 cd terminal
 export DATABASE_URL="file:$PWD/prisma/airzk.db"
 npm ci
 npm run prisma:generate
 npm run db:init
 npm run build
-npm start
+npm start          # http://127.0.0.1:3000
 ```
 
-Open http://127.0.0.1:3000. Try `run gcd`, `prove`, `verify tamper`, `evm`, and `airllm`. The terminal exposes its local MCP tools at `POST /api/mcp`. The Rust CLI has its own HTTP host, available with `airzk serve --help`.
+The marketing site and boot-terminal bundles run without a build step:
 
-Use `npm run test:core` and `npm run test:api` inside `terminal/`. The API tests write fixtures, so use a separate `DATABASE_URL` initialized with `npm run db:init`. For existing SQLite schema changes, use a Prisma migration workflow. The bootstrap command is for fresh databases.
+```bash
+cd web-exports && npm start    # http://127.0.0.1:3000 and /terminal/
+```
 
-## Security and architecture
+## CLI reference
 
-See [the architecture notes](docs/ARCHITECTURE.md) for the field, proof, and settlement boundaries.
+`airzk` takes a positional input; the format selects the engine.
 
-- TypeScript trace checks and sampled commitment receipts power the local terminal demos. They illustrate trace constraints, Merkle paths, and tamper rejection. The native cryptographic proof is generated by Rust Winterfell over the Goldilocks field with a cubic extension. Mersenne31 is used in the terminal reference model.
-- The SP1 guest verifies the supported Winterfell receipt and commits the digest. The Groth16 circuit and verifier contract are from SP1 v6.1.0. The host pins SP1 SDK and verifier crates to 6.10.0. The registry pins the verifier runtime, verifier hash, and guest program key. The Groth16 proof attests that the pinned SP1 guest executed correctly and accepted the receipt. The soundness of the inner Winterfell proof system and AIR is a separate assumption.
-- The Rust wrapper sorts claim IDs before encoding. Solidity checks strict ascending order and rejects zero and duplicate IDs in linear time. An already-recorded claim can appear in a valid replay, which emits the batch event without a second claim event.
-- Mini-EVM proofs cover the implemented opcode, memory and storage profile. AirLLM proves a routing transcript's RPO commitment. Model execution and inference correctness are outside that statement.
-- The terminal's mesh and sponsorship screens are labeled simulations. Live sponsored submission uses the packaged MEE relayer and the ERC-4337 v0.7 EntryPoint. A v0.8 migration requires separate account, provider compatibility and end-to-end testing.
-- The terminal listens on loopback by default. Treat it as a local development and demonstration interface. The release audit documents remaining dependency and deployment limits.
+| Command | Arguments |
+|---|---|
+| `run <input>` | `--backend`, `--steps N` (default 64) |
+| `prove <input> -o <file>` | `--backend`, `--steps N` |
+| `verify <input> <proof>` | `--backend`, `--expected <file>` |
+| `seal-transcript <input> -o <file>` | RPO commitment over a transcript |
+| `prove-transcript <input> -o <file>` | Prove the sealed commitment |
+| `verify-transcript <input> --commitment <hex>` | `--proof` optional |
+| `translate-cairo <input> -o <file>` | `--steps N` |
+| `serve` | `--port` (default 7070) |
+| `mcp` | MCP tool server |
+| `upstream <tool> [args…]` | Delegate to a vendored upstream adapter |
+| `batch --chain <id> --registry <addr> <claims>` | Build a claim batch |
+| `wrap --chain --registry --wrapper <bin> <manifest> -o <file>` | `--expected-digest` |
+| `calldata --registry <addr> <claims> <proof>` | Encode `attest(...)` |
+| `sponsor <operation> -o <file>` | Build a sponsored UserOperation |
+| `submit <operation> <signature>` | Send to a bundler |
+| `confirm-sepolia <hash> <batch> <operation>` | Confirm inclusion |
+| `prepare-mee <batch>` | `eth_call` dry run through MEE |
+| `confirm-mee <batch> <operation>` | Confirm an MEE operation |
+| `receipt <hash>` | Fetch a bundler receipt |
+
+Every command accepts `--help`. The CLI's `--help` output is authoritative; if
+this table disagrees with it, the table is wrong.
+
+## Environment variables
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `AIRZK_SETTLEMENT_RPC` | `prepare-mee`, `confirm-mee`, `confirm-sepolia`, `sponsor` | Sepolia endpoint |
+| `AIRZK_SETTLEMENT_ELF` | `wrap` | Guest ELF the prover runs |
+| `AIRZK_GNARK_WRAPPER` | `wrap` | Compiled `airzk-gnark` binary |
+| `AIRZK_EXPECTED_BATCH_DIGEST` | `wrap` | Refuses to emit a seal with a different digest |
+| `AIRZK_BUNDLER_URL` | `sponsor`, `submit`, `confirm-sepolia`, `receipt` | Bundler endpoint |
+| `AIRZK_PAYMASTER_URL` | `sponsor` | Paymaster endpoint |
+| `AIRZK_HOME` | CLI | State directory |
+| `AIRZK_CAIRO` | `translate-cairo` | Cairo adapter binary |
+| `SP1_PROVER` | SP1 host | `cpu` or `network` |
+
+`.env.example` documents the deployed registry pins as reference values. Editing
+it cannot change what the deployed contract enforces.
+
+## Project structure
+
+```
+contracts/      AttestedVerifier.sol + SP1 v6.1.0 verifier
+crates/         airzk-core (VM, AIR, STARK) · zkvm-host-server (HTTP, MCP)
+src/            CLI: run, prove, verify, wrap, prepare-mee, confirm-mee, …
+integrations/   gnark guest + host · MEE relayer
+terminal/       Next.js app
+sepolia-run/    witness, seal, batch, calldata, preflight record, settle.py
+verify-tools/   independent digest rederivation and preflight scripts
+web-exports/    prebuilt marketing and boot-terminal bundles
+extras/         standalone React artifacts, not in the build
+docs/           ARCHITECTURE.md
+```
+
+## Testing and CI
+
+CI runs on every push to `main` and every pull request — three jobs:
+
+| Job | What it runs |
+|---|---|
+| Rust + terminal + relayer | `cargo build --release --locked`, `cargo test --locked --workspace`, terminal `test:core` and `test:api` against the built binary, `next build`, relayer tests |
+| Format and lints | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` |
+| Solidity | `forge test --root contracts` |
+
+Test inventory: **12** Rust tests, **3** Foundry tests, **3** relayer tests, plus
+the terminal's core and API suites. Locally:
+
+```bash
+cargo test --locked --workspace
+forge test --root contracts
+cd terminal && npm run test:core && npm run test:api
+AIRZK_BIN="$PWD/target/release/airzk" npm test --prefix integrations/mee
+```
+
+## Security and architecture notes
+
+**The TypeScript reference model is not a verifier.** `terminal/src/lib/server/zkasm.ts`
+is a deterministic model that illustrates trace constraints, Merkle paths and
+tamper rejection for the UI. It is not a cryptographic verifier and is not a
+trusted component. The real proof is Winterfell over Goldilocks.
+
+**Two soundness assumptions, not one.** The Groth16 proof attests that the pinned
+SP1 guest executed correctly and accepted the receipt. The soundness of the inner
+Winterfell proof system and AIR is a *separate* assumption. The outer proof cannot
+strengthen an unsound inner rule.
+
+**Field size.** Goldilocks is a 64-bit field with a cubic extension — a 192-bit
+extension field. That is a field cardinality, not a security level; the
+conjectured security of the configuration depends on the query count and blowup.
+
+**What the proofs do not cover.** Mini-EVM proofs cover the implemented opcode,
+memory and storage profile. AirLLM proves an RPO commitment over a routing
+transcript; model execution and inference correctness are outside the statement.
+
+**Simulations are labelled.** The terminal's prover-mesh and sponsorship screens
+generate their data. They carry `simulated: true` in the snapshot, an
+`X-Data-Source: simulated` header on the stream, and a visible banner.
+
+**The terminal is local.** It binds `127.0.0.1` by default. Treat it as a
+development and demonstration interface.
 
 ## Release limits
 
-- The terminal pins Prisma 6.16.2. The release audit recorded four high-severity findings in Prisma tooling and its dependencies.
-- The staged direct calldata passed Sepolia simulation. The MEE relayer passed local tests, but the Rust CLI hit an RPC transport error during live preflight. A sponsored transaction has yet to be verified end to end. No signed settlement transaction was sent during the audit.
+- No sponsored transaction has been verified end to end. The relayer passes its
+  local tests; the Rust CLI hit an RPC transport error during live preflight.
+- The staged seal passed Sepolia simulation but has not been broadcast.
+- Four high-severity advisories remain in Prisma tooling and its dependencies
+  (pinned at 6.16.2).
 
-## Sepolia
+## Sepolia settlement
 
-The staged seal and calldata are in `sepolia-run/`. Python 3.10+ is sufficient for read-only preflight; direct signing additionally uses Foundry Cast and the Mac's local `airzk_deployer_v3` account.
+| Contract | Address |
+|---|---|
+| SP1 verifier | `0x0edEA65cc947C5E3e698ea9BC99fC91F4ca13216` |
+| `AttestedVerifier` | `0x20BdAaFB8Ac131229C249c2cF0eC2fe85031284f` |
+| EntryPoint v0.7 | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
+
+The registry pins three things: the verifier's runtime codehash, its
+`VERIFIER_HASH()`, and the guest `programVKey` `0x00c00078…16082`. `attest` is
+permissionless and requires strictly ascending claim IDs.
+
+The staged seal and calldata are in `sepolia-run/`. Read-only preflight needs
+Python 3.10+; signing additionally needs Foundry `cast` and a local keystore.
 
 ```bash
-scripts/finalize-settlement.sh                 # read-only
-scripts/finalize-settlement.sh --broadcast     # interactive confirmation, then sign and send
-scripts/finalize-settlement.sh --confirm       # resume using the saved hash
+scripts/finalize-settlement.sh              # read-only
+scripts/finalize-settlement.sh --broadcast  # confirm, sign, send
+scripts/finalize-settlement.sh --confirm    # resume from the saved hash
 ```
 
-The finalizer persists the broadcast hash before waiting. It checks the emitting registry, full event topics, expected claim and digest, batch count, and claim state at the canonical inclusion block. It then updates the preflight JSON. See `sepolia-run/RUN-CHECKLIST.md`.
-
-For the sponsored flow, choose it before a direct settlement if you want the first `ClaimAttested` event to come from a sponsored operation. With the staged `batch.json`, no new prover request is needed.
+The sponsored route, which must be chosen *before* a direct send if you want the
+first `ClaimAttested` to come from a sponsored operation:
 
 ```bash
 npm ci --prefix integrations/mee
-export AIRZK_SETTLEMENT_RPC=https://ethereum-sepolia-rpc.publicnode.com
-export AIRZK_MEE_ACCOUNT=airzk_deployer_v3
 scripts/sepolia-mee.sh check
 scripts/sepolia-mee.sh submit sepolia-run
 scripts/sepolia-mee.sh confirm sepolia-run
 ```
 
-## Verification
-
-```bash
-cargo test --locked --workspace
-forge test --root contracts
-AIRZK_BIN="$PWD/target/release/airzk" npm test --prefix integrations/mee
-bash verify-tools/cli_adapter_exercise.sh
-python3 verify-tools/test_settlement.py
-AIRZK_SEAL_JSON="$PWD/sepolia-run/seal.json" cargo test --locked --manifest-path verify-tools/Cargo.toml --test seal_verify
-```
-
-The standalone seal test needs Rust 1.91.1 or later. Building the optional SP1 host for native CPU proving also requires Go, clang/libclang, protobuf and its standard include files. See `integrations/gnark/{host,guest}/Cargo.toml` for the pinned manifests. The existing guest ELF and seal are included.
-
-See [the verification report](airzk-verification-report.md) for results and known limits. For the separately distributed master archive, verify its contents with `shasum -a 256 -c SHA256sums` on macOS or `sha256sum -c SHA256sums` on Linux.
-
-## Optional upstream adapters
-
-The native CLI, terminal and settlement build directly from this directory. For the optional `airzk upstream` adapters, restore the pinned vendor trees from the original history bundle distributed in the master archive. These adapters have upstream-specific runtime and toolchain requirements.
-
-```bash
-bundle="/absolute/path/to/AirZk/upstream/airzk-original.bundle"
-upstream_repo="$(mktemp -d)"
-git -C "$upstream_repo" init -q
-git -C "$upstream_repo" fetch "$bundle" refs/heads/airzk-settlement
-git -C "$upstream_repo" archive FETCH_HEAD vendor | tar -xf -
-```
-
 ## Troubleshooting
 
 **`rust-air.ts` throws about `AIRZK_BIN`.** The terminal shells out to the real
-Rust CLI and refuses to guess a path. Build it and export the absolute path:
-`cargo build --release --locked && export AIRZK_BIN="$PWD/target/release/airzk"`.
+CLI and refuses to guess a path. Build it and export the absolute path:
+`export AIRZK_BIN="$PWD/target/release/airzk"`.
 
-**`npm run test:api` fails on a missing table.** The API tests write fixtures. Use
-a database of their own: `DATABASE_URL="file:$PWD/prisma/test.db" npm run db:init`
-first. `db:init` is for fresh databases; schema changes on an existing one want a
-Prisma migration.
+**`npm run test:api` fails on a missing table.** The API tests write fixtures.
+Give them their own database: `DATABASE_URL="file:$PWD/prisma/test.db" npm run db:init`
+first. `db:init` is for fresh databases; existing ones want a Prisma migration.
 
 **`forge test` cannot find a compiler.** `contracts/foundry.toml` pins solc
-`0.8.26`; run `foundryup` to fetch a toolchain that includes it.
+`0.8.26`. Run `foundryup` to fetch a toolchain that includes it.
 
 **Groth16 proving runs out of memory.** Local CPU proving needs roughly 16 GB.
-`airzk execute` runs the guest and checks the digest without the wrap, which tells
-you whether the guest or the wrap is the constraint.
+`airzk-gnark execute < witness.json` runs the guest and emits only the digest,
+without the wrap — which tells you whether the guest or the Groth16 step is the
+constraint. `airzk-gnark` is the host binary in `integrations/gnark/host`, not the
+main CLI.
 
 **`sepolia-network-mee.sh` reports an RPC transport error.** The script needs a
-reachable Sepolia endpoint in `AIRZK_SETTLEMENT_RPC`. A public RPC that rate-limits
-will surface as a transport error rather than a clean failure.
+reachable endpoint in `AIRZK_SETTLEMENT_RPC`. A rate-limited public RPC surfaces
+as a transport error rather than a clean failure.
 
-**A settlement reverts with `InvalidProof`.** Check `program_vkey` in the seal
-against the registry's immutable key (`0x00c00078…16082`) and the digest against
-`AIRZK_EXPECTED_BATCH_DIGEST`. A mismatch means the seal came from a different
-guest ELF or witness, not that the cryptography failed.
+**A settlement reverts with `InvalidProof`.** Compare `program_vkey` in the seal
+with the registry's immutable key and the digest with
+`AIRZK_EXPECTED_BATCH_DIGEST`. A mismatch means a different guest ELF or witness,
+not broken cryptography.
+
+## Repository statistics
+
+| Metric | Value |
+|---|---|
+| Version | 0.1.0 |
+| License | MIT |
+| Stars / forks | 0 / 0 |
+| Contributors | 1 |
+| CI workflows | 2 (CI, CodeQL) |
+| Rust tests | 12 |
+| Foundry tests | 3 |
+| Relayer tests | 3 |
+| ISA | 7 ops, 3 registers |
+| Trace width | 4 |
+| Prover | Winterfell, 40 queries, blowup 16, cubic extension |
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first — it
-covers the local setup, the commands CI runs, and the two rules that matter most:
-formatting and lints are enforced, and changes to the SP1 guest change the
-program key and therefore require a new registry deployment.
-
-Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Formatting and lints are enforced in CI,
+and changes to the SP1 guest change the program key, which requires redeploying
+any registry. Security problems go through [SECURITY.md](SECURITY.md), never a
+public issue.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Free for commercial and personal use with the
-copyright notice preserved.
+MIT — see [LICENSE](LICENSE).
