@@ -46,6 +46,13 @@ pins the verifier runtime codehash, the Groth16 verifier hash and the guest
 `programVKey` `0x00c00078…16082`. `attest` is permissionless and requires
 strictly ascending claim IDs. The staged seal and calldata are in `sepolia-run/`.
 
+## Machine-readable catalogs
+
+- [catalog/actions.json](catalog/actions.json) — all terminal actions with argument schemas
+- [catalog/errors.json](catalog/errors.json) — error codes with cause and remediation
+- [catalog/contracts.json](catalog/contracts.json) — Sepolia addresses, selectors, pinned keys, staged digest
+- [llms-full.txt](llms-full.txt) — every document in one file, for full-text search
+
 ## Docs
 
 - [README](https://github.com/CodesbyFebin/AirZk-Stark-zkVM#readme)

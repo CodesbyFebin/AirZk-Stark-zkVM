@@ -1,0 +1,106 @@
+{
+  "codes": [
+    {
+      "code": "InvalidBatch",
+      "source": "contracts/AttestedVerifier.sol",
+      "layer": "solidity",
+      "cause": "Empty claim list, more than MAX_BATCH (128) claims, a zero claim id, or ids that are not strictly ascending.",
+      "remediation": "Sort claim ids ascending, drop zeros and duplicates, keep the batch at 128 or fewer. The Rust wrapper sorts before building the batch; a hand-built calldata does not.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/contracts/AttestedVerifier.sol"
+    },
+    {
+      "code": "InvalidProof",
+      "source": "contracts/AttestedVerifier.sol",
+      "layer": "solidity",
+      "cause": "Seal length is not 356 bytes, the first four bytes are not the Groth16 verifier hash, or the verifier rejected the pairing.",
+      "remediation": "Check that program_vkey in the seal equals the registry's immutable key and that the digest matches the staged batch. A seal from a different guest ELF fails here even when it is a valid proof.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/contracts/AttestedVerifier.sol"
+    },
+    {
+      "code": "InvalidVerifier",
+      "source": "contracts/AttestedVerifier.sol",
+      "layer": "solidity",
+      "cause": "Constructor was given a verifier whose runtime codehash or VERIFIER_HASH() does not match the pinned SP1 v6.1.0 verifier.",
+      "remediation": "Deploy with the bundled verifier using the same compilation settings. An existing verifier is acceptable only if its runtime bytecode matches exactly.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/contracts/AttestedVerifier.sol"
+    },
+    {
+      "code": "batch digest differs",
+      "source": "crates/airzk-core/src/settlement.rs",
+      "layer": "rust",
+      "cause": "The digest in the batch does not match keccak256(abi.encode(DOMAIN, chainid, registry, sortedClaims)).",
+      "remediation": "Rebuild the batch with the registry address you intend to call and the chain id as 0x-prefixed hex. A decimal chain id is rejected; 0x11155111 encodes the wrong value silently.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/crates/airzk-core/src/settlement.rs"
+    },
+    {
+      "code": "account calldata differs",
+      "source": "crates/airzk-core/src/settlement.rs",
+      "layer": "rust",
+      "cause": "The stored calldata is not byte-identical to what the encoder produces.",
+      "remediation": "Regenerate the calldata rather than hand-editing it. Three encodings stack here (attest, execute, account call) and a single wrong word yields a valid-looking hex string that fails an equality check.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/crates/airzk-core/src/settlement.rs"
+    },
+    {
+      "code": "operation sender or paymaster differs",
+      "source": "src/sepolia.rs",
+      "layer": "rust",
+      "cause": "The sponsored operation's sender or paymaster fields do not match what the quote was signed for.",
+      "remediation": "Re-quote after changing any field. The relayer recomputes the operation hash and rejects a quote whose fields do not match.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/src/sepolia.rs"
+    },
+    {
+      "code": "unknown collection",
+      "source": "terminal/src/lib/server/actions.ts",
+      "layer": "terminal",
+      "cause": "records.* was called with a collection name that is not registered.",
+      "remediation": "Use 'airzk_settings'.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "code": "program.save needs { src }",
+      "source": "terminal/src/lib/server/actions.ts",
+      "layer": "terminal",
+      "cause": "program.save was called without a source body.",
+      "remediation": "Send { action: 'program.save', args: { src, name?, overwrite? } }.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "code": "receipt not found",
+      "source": "terminal/src/lib/server/actions.ts",
+      "layer": "terminal",
+      "cause": "proof.verify or gasless.submit referenced a receipt id that is not stored.",
+      "remediation": "List ids with proof.list first.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "code": "AIRZK_BIN is required",
+      "source": "terminal/src/lib/server/rust-air.ts",
+      "layer": "terminal",
+      "cause": "The terminal delegates to the Rust CLI and AIRZK_BIN is unset or relative. It refuses to guess a path.",
+      "remediation": "cargo build --release --locked, then export AIRZK_BIN=\"$PWD/target/release/airzk\" as an absolute path.",
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/rust-air.ts"
+    }
+  ],
+  "chain_errors": [
+    {
+      "name": "nonce too low",
+      "meaning": "A transaction with this nonce already landed.",
+      "remediation": "Re-read cast nonce for latest and pending before sending again."
+    },
+    {
+      "name": "replacement transaction underpriced",
+      "meaning": "A stuck transaction occupies this nonce and the new one does not raise the fee enough.",
+      "remediation": "Replace it at the same nonce with a higher maxFeePerGas."
+    },
+    {
+      "name": "max fee per gas less than block base fee",
+      "meaning": "The fee cap is below the current base fee, so the transaction can never be included.",
+      "remediation": "Set an explicit cap of at least 2 gwei. Under EIP-1559 you pay min(maxFee, baseFee + tip), so a generous cap costs nothing extra."
+    },
+    {
+      "name": "execution reverted: InvalidProof",
+      "meaning": "The seal did not verify against the pinned program key.",
+      "remediation": "Compare program_vkey and the digest with the staged batch before resending."
+    }
+  ]
+}

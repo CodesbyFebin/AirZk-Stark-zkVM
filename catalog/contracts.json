@@ -1,0 +1,51 @@
+{
+  "chain": "sepolia",
+  "chain_id_hex": "0xaa36a7",
+  "chain_id_decimal": 11155111,
+  "contracts": {
+    "AttestedVerifier": {
+      "address": "0x20BdAaFB8Ac131229C249c2cF0eC2fe85031284f",
+      "role": "Registry. Verifies the seal and records claims.",
+      "pins": {
+        "programVKey": "0x00c00078c3e1d7c990aff6a2bdca3501657b45f8ebd010eb4c544737ebb16082",
+        "verifier_runtime_codehash": "checked in the constructor against SP1Verifier",
+        "GROTH16_VERIFIER_HASH": "0x4388a21c687fdd5f218d7e3d13190cac4c5355818d3605fd5fb811df468ee696"
+      },
+      "constants": {
+        "MAX_BATCH": 128,
+        "SEAL_BYTES": 356,
+        "DOMAIN": "keccak256(\"AirZk/AttestedVerifier/v1\")"
+      },
+      "functions": {
+        "attest(bytes32[],bytes)": "0xa87c4268",
+        "attested(bytes32)": "0x849408af"
+      },
+      "events": {
+        "ClaimAttested(bytes32 indexed claim, bytes32 indexed digest)": "0x93548ee5",
+        "BatchAttested(bytes32 indexed digest, uint256 count)": "0x47b8fc3b"
+      },
+      "access": "attest is permissionless; the seal is the only authorisation."
+    },
+    "SP1Verifier": {
+      "address": "0x0edEA65cc947C5E3e698ea9BC99fC91F4ca13216",
+      "version": "6.1.0 Groth16 circuit, SDK 6.10.0"
+    },
+    "EntryPointV07": {
+      "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
+    }
+  },
+  "seal": {
+    "bytes": 356,
+    "selector": "0x4388a21c"
+  },
+  "staged": {
+    "digest": "0x0b93722e3739a5249afbb1fe6cc18d884febde0f128746621e7e9ee3a70db2d9",
+    "claim_id": "0x0a6b1f8567d3eed357822b809e2809198241a954713bcf220c55c40504e4ff90",
+    "calldata_bytes": 548,
+    "calldata_sha256": "f39f5e62973023e7946a41b1cf219e888f11f0ab37ef2a91422a846e98ea1e26",
+    "preflight_block": 12309893,
+    "broadcast": false,
+    "note": "Read-only preflight passed. No transaction was broadcast."
+  },
+  "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/sepolia-run/RUN-CHECKLIST.md"
+}

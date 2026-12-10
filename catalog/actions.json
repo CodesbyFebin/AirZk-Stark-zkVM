@@ -1,0 +1,421 @@
+{
+  "generated_from": "terminal/src/lib/server/actions.ts",
+  "endpoint": "POST /api/actions",
+  "request": {
+    "action": "string",
+    "args": "object (see per-action schema)"
+  },
+  "response": {
+    "ok": "{ data: ... }",
+    "error": "{ error: string }"
+  },
+  "engine_note": "These actions drive the terminal's own reference engine: Mersenne31, 13 trace columns, 33 constraints, ISA ADD SUB MUL JZ JNZ HALT. That is a deterministic model for the UI, not the cryptographic prover. The Rust CLI proves the same kind of program over Goldilocks with a 4-column trace and a 7-op ISA (MOV ADD SUB MUL JMP NOP HALT). When AIRZK_BIN is set the terminal delegates to the Rust binary instead.",
+  "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts",
+  "count": 29,
+  "actions": [
+    {
+      "name": "adapter.airllm",
+      "summary": "Prove an RPO commitment over a routing transcript. Model execution is outside the statement.",
+      "args": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "modelId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "routingTable",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "weights",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "adapter.cairo",
+      "summary": "Declared-compute binding through the Cairo adapter.",
+      "args": [
+        {
+          "name": "declaredOutput",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "input",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "program",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "adapter.evm",
+      "summary": "Prove a bounded Mini-EVM execution over the implemented opcode, memory and storage profile.",
+      "args": [
+        {
+          "name": "bytecode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "adapter.jolt",
+      "summary": "Declared-compute binding through the Jolt adapter.",
+      "args": [
+        {
+          "name": "declaredOutput",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "input",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "program",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "adapters.list",
+      "summary": "List the available compute adapters.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "air.columns",
+      "summary": "The trace columns for the terminal's reference model.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "air.constraints",
+      "summary": "The AIR constraint list for the terminal's reference model.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "boot.session",
+      "summary": "Server self-test: assemble and prove GCD(48,18) end to end, measured, not replayed.",
+      "args": [
+        {
+          "name": "speed",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "themeId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "gasless.status",
+      "summary": "Paymaster treasury and settlement counters.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "gasless.submit",
+      "summary": "Simulate a sponsored ERC-4337 submission and record it locally.",
+      "args": [
+        {
+          "name": "receiptId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "intent.submit",
+      "summary": "Simulate an EVM swap with sponsorship.",
+      "args": [
+        {
+          "name": "a",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "ledger.list",
+      "summary": "Zero-Trust Claim Ledger entries.",
+      "args": [
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "mcp.call",
+      "summary": "Invoke an MCP tool by name.",
+      "args": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "tool",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "mcp.list",
+      "summary": "List MCP tools exposed at /api/mcp.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "mesh.snapshot",
+      "summary": "Prover mesh snapshot. Simulated - see the simulated flag and X-Data-Source header.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.bench",
+      "summary": "Measured benchmark suite: prove/verify milliseconds and proof sizes.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.delete",
+      "summary": "Delete a saved program.",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.list",
+      "summary": "List builtin and operator-saved programs.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.load",
+      "summary": "Fetch a saved program's source.",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.prove",
+      "summary": "Prove a program with the chosen backend and persist the receipt.",
+      "args": [
+        {
+          "name": "backend",
+          "type": "'winterfell' | 'stwo'",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "src",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.run",
+      "summary": "Assemble and execute a .zkasm program; returns the trace and result.",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "src",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "program.save",
+      "summary": "Validate (assemble, HALT, AIR) and persist a custom program.",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "overwrite",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "src",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "proof.detail",
+      "summary": "Full proof bytes for one receipt, hex encoded.",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "proof.list",
+      "summary": "Recent receipts, newest first.",
+      "args": [
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "proof.verify",
+      "summary": "Verify a stored receipt. tamper:true flips a proof byte as a soundness probe.",
+      "args": [
+        {
+          "name": "receiptId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tamper",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "records.create",
+      "summary": "Append a record to a collection.",
+      "args": [
+        {
+          "name": "collection",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "records.list",
+      "summary": "Read persisted records from a collection.",
+      "args": [
+        {
+          "name": "collection",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "records.replace",
+      "summary": "Replace a record by id.",
+      "args": [
+        {
+          "name": "collection",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "required": true
+        }
+      ],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    },
+    {
+      "name": "status.cluster",
+      "summary": "Aggregated cluster status.",
+      "args": [],
+      "markdown_url": "https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/terminal/src/lib/server/actions.ts"
+    }
+  ]
+}
