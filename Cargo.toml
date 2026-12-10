@@ -9,6 +9,13 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.87"
 license = "MIT"
+description = "A Rust zkVM: bounded ISA over the Goldilocks field, proved with Winterfell STARKs and settled on Ethereum via an SP1 Groth16 wrapper"
+repository = "https://github.com/CodesbyFebin/AirZk-Stark-zkVM"
+homepage = "https://zkvm.host"
+readme = "README.md"
+authors = ["Febin Francis <98605691+CodesbyFebin@users.noreply.github.com>"]
+keywords = ["zkvm", "stark", "winterfell", "ethereum", "zero-knowledge"]
+categories = ["cryptography", "command-line-utilities"]
 
 [dependencies]
 airzk-core = { path = "crates/airzk-core" }

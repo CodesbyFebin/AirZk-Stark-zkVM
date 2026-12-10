@@ -1,0 +1,9 @@
+# Default reviewer for everything.
+* @CodesbyFebin
+
+# Proof system and settlement carry the soundness assumptions.
+/crates/airzk-core/src/stark.rs   @CodesbyFebin
+/crates/airzk-core/src/vm.rs      @CodesbyFebin
+/contracts/                        @CodesbyFebin
+/integrations/gnark/               @CodesbyFebin
+/sepolia-run/                      @CodesbyFebin

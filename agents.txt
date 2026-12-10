@@ -1,0 +1,58 @@
+# agents.txt — orientation for AI coding agents
+
+> AirZk-Stark-zkVM is a Rust zkVM with a Next.js terminal and Solidity settlement
+> contracts. Read this before writing code.
+
+## What this is
+
+Not a JavaScript library and not on npm. Three build systems:
+
+- **Rust** (root `Cargo.toml`, workspace with `crates/airzk-core` and
+  `crates/zkvm-host-server`) — the VM, AIR, STARK prover, CLI.
+- **Next.js/TypeScript** (`terminal/`) — the demo UI, with its own package.json.
+- **Foundry/Solidity** (`contracts/`) — `AttestedVerifier` and the SP1 verifier.
+
+## Commands
+
+```bash
+cargo build --release --locked          # CLI at target/release/airzk
+cargo test --locked --workspace
+cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
+forge test --root contracts
+cd terminal && npm ci && npm run test:core && npm run test:api
+AIRZK_BIN="$PWD/target/release/airzk" npm test --prefix integrations/mee
+```
+
+## Constraints — do not
+
+- **Do not change `integrations/gnark/guest` casually.** The guest ELF is pinned;
+  changing it changes `program_vkey`, and every deployed registry must be
+  redeployed with the new key.
+- **Do not swap the verifier.** `AttestedVerifier` checks the verifier's runtime
+  codehash and `VERIFIER_HASH()` in its constructor. A different verifier is a
+  different deployment.
+- **Do not reorder claim IDs.** The Rust wrapper sorts; the contract requires
+  strictly ascending order and rejects zero or duplicate IDs.
+- **Do not add secrets.** Keystores, `NETWORK_PRIVATE_KEY` and `.env` files stay
+  out of the tree.
+- **Do not describe the prover mesh or sponsorship screens as live.** They are
+  simulations and are labelled as such.
+- **Do not claim the TypeScript `verifyTrace` is a cryptographic verifier.** It is
+  a reference model for the UI. The real proof is Winterfell over Goldilocks.
+
+## Conventions
+
+- One canonical name: **AirZk** in prose, `airzk` for binaries and packages.
+- Rust: `cargo fmt`, 100-column width, edition 2024.
+- TypeScript: 2-space indent, strict mode.
+- Solidity: 4-space indent, solc 0.8.26, custom errors rather than string reverts.
+
+## Where to look
+
+- `crates/airzk-core/src/` — `vm.rs` (VM), `stark.rs` (AIR + prover),
+  `attestation.rs` (digest + calldata), `settlement.rs` (batch witness)
+- `contracts/AttestedVerifier.sol` — the on-chain registry
+- `integrations/gnark/` — SP1 guest and host; `guest/artifact.json` records the
+  ELF hash and program key
+- `sepolia-run/` — staged witness, seal, batch, calldata, preflight record
+- `docs/ARCHITECTURE.md` — which component carries which soundness assumption

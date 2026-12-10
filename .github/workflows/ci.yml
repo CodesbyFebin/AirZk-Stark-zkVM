@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Rust + terminal + relayer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust 1.87
+        uses: dtolnay/rust-toolchain@1.87.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Rust tests
+        run: cargo test --locked --workspace
+
+      - name: Install Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            terminal/package-lock.json
+            integrations/mee/package-lock.json
+
+      - name: Terminal install
+        working-directory: terminal
+        run: npm ci
+
+      - name: Prisma generate
+        working-directory: terminal
+        run: npm run prisma:generate
+
+      - name: Terminal core tests
+        working-directory: terminal
+        env:
+          AIRZK_BIN: ${{ github.workspace }}/target/release/airzk
+        run: npm run test:core
+
+      - name: Terminal API tests
+        working-directory: terminal
+        env:
+          AIRZK_BIN: ${{ github.workspace }}/target/release/airzk
+          DATABASE_URL: file:${{ github.workspace }}/terminal/prisma/test.db
+        run: |
+          npm run db:init
+          npm run test:api
+
+      - name: Terminal build
+        working-directory: terminal
+        env:
+          DATABASE_URL: file:${{ github.workspace }}/terminal/prisma/test.db
+        run: npm run build
+
+      - name: Relayer install
+        working-directory: integrations/mee
+        run: npm ci
+
+      - name: Relayer tests
+        working-directory: integrations/mee
+        env:
+          AIRZK_BIN: ${{ github.workspace }}/target/release/airzk
+        run: npm test
+
+  lint:
+    name: Format and lints (advisory)
+    runs-on: ubuntu-latest
+    # Advisory until the tree is formatted and clippy-clean. Remove
+    # continue-on-error once a `cargo fmt --all` pass lands.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.87.0
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+  contracts:
+    name: Solidity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Forge test
+        run: forge test --root contracts -vv

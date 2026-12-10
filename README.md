@@ -1,6 +1,25 @@
 # AirZk — zkvm.host
 
+[![CI](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/codeql.yml/badge.svg)](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust 1.87+](https://img.shields.io/badge/rust-1.87%2B-orange.svg)](https://www.rust-lang.org)
+[![Node 22.13+](https://img.shields.io/badge/node-22.13%2B-green.svg)](https://nodejs.org)
+
 AirZk runs bounded programs, proves supported computations, and prepares a Groth16-backed Sepolia attestation. This repository includes the Rust CLI and host server, the Next.js terminal, Solidity contracts, the SP1 guest and host, the sponsored relayer, and the staged Sepolia proof.
+
+## Contents
+
+- [Marketing site and boot terminal](#marketing-site-and-boot-terminal)
+- [Run the local stack](#run-the-local-stack)
+- [Security and architecture](#security-and-architecture)
+- [Release limits](#release-limits)
+- [Sepolia](#sepolia)
+- [Verification](#verification)
+- [Optional upstream adapters](#optional-upstream-adapters)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Marketing site and boot terminal
 
@@ -102,3 +121,44 @@ git -C "$upstream_repo" init -q
 git -C "$upstream_repo" fetch "$bundle" refs/heads/airzk-settlement
 git -C "$upstream_repo" archive FETCH_HEAD vendor | tar -xf -
 ```
+
+## Troubleshooting
+
+**`rust-air.ts` throws about `AIRZK_BIN`.** The terminal shells out to the real
+Rust CLI and refuses to guess a path. Build it and export the absolute path:
+`cargo build --release --locked && export AIRZK_BIN="$PWD/target/release/airzk"`.
+
+**`npm run test:api` fails on a missing table.** The API tests write fixtures. Use
+a database of their own: `DATABASE_URL="file:$PWD/prisma/test.db" npm run db:init`
+first. `db:init` is for fresh databases; schema changes on an existing one want a
+Prisma migration.
+
+**`forge test` cannot find a compiler.** `contracts/foundry.toml` pins solc
+`0.8.26`; run `foundryup` to fetch a toolchain that includes it.
+
+**Groth16 proving runs out of memory.** Local CPU proving needs roughly 16 GB.
+`airzk execute` runs the guest and checks the digest without the wrap, which tells
+you whether the guest or the wrap is the constraint.
+
+**`sepolia-network-mee.sh` reports an RPC transport error.** The script needs a
+reachable Sepolia endpoint in `AIRZK_SETTLEMENT_RPC`. A public RPC that rate-limits
+will surface as a transport error rather than a clean failure.
+
+**A settlement reverts with `InvalidProof`.** Check `program_vkey` in the seal
+against the registry's immutable key (`0x00c00078…16082`) and the digest against
+`AIRZK_EXPECTED_BATCH_DIGEST`. A mismatch means the seal came from a different
+guest ELF or witness, not that the cryptography failed.
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first — it
+covers the local setup, the commands CI runs, and the two rules that matter most:
+formatting and lints are enforced, and changes to the SP1 guest change the
+program key and therefore require a new registry deployment.
+
+Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Free for commercial and personal use with the
+copyright notice preserved.

@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in AirZk behaves incorrectly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not report security vulnerabilities here — see SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The actual behaviour, including the exact command and its output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence that triggers it. Include the program or receipt if relevant.
+      placeholder: |
+        1. airzk prove examples/fibonacci.zkasm --steps 42
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Rust CLI / prover
+        - Next.js terminal
+        - Solidity contracts
+        - SP1 guest / host
+        - MEE relayer
+        - web-exports bundles
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `airzk --version`, `rustc --version`, `node --version`.
+      placeholder: airzk 0.1.0 · rustc 1.87.0 · node 22.13.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15.2 (arm64) / Ubuntu 24.04
+    validations:
+      required: true

@@ -1,0 +1,60 @@
+# AirZk — zkvm.host
+
+> AirZk is a Rust zkVM: a bounded ISA executed over the Goldilocks field and proved
+> with Winterfell STARKs, wrapped in an SP1 Groth16 seal and attested on Ethereum
+> Sepolia by a registry contract. MIT licensed. Version 0.1.0.
+
+This is not an npm package. The CLI is built with Cargo; the terminal is a
+Next.js app in `terminal/`. There is no `npm install airzk`.
+
+## What it proves
+
+- **Native profile** — a 6-opcode program (`MOV`, `ADD`, `SUB`, `MUL`, `JMP`,
+  `NOP`, `HALT`) over 3 registers, proved as a Winterfell STARK.
+- **Mini-EVM profile** — a bounded EVM subset covering the implemented opcode,
+  memory and storage behaviour.
+- **AirLLM profile** — an RPO commitment over a routing transcript. Model
+  execution and inference correctness are outside this statement.
+
+The native STARK's soundness and the Groth16 wrapper's soundness are separate
+assumptions. The Groth16 proof attests that the pinned SP1 guest executed
+correctly and accepted the receipt; it does not strengthen an unsound inner rule.
+
+## Install and run
+
+```bash
+cargo build --release --locked
+export AIRZK_BIN="$PWD/target/release/airzk"
+airzk prove examples/fibonacci.zkasm --steps 42 -o receipt.json
+airzk verify receipt.json
+```
+
+Terminal:
+
+```bash
+cd terminal
+export DATABASE_URL="file:$PWD/prisma/airzk.db"
+npm ci && npm run prisma:generate && npm run db:init && npm run build && npm start
+```
+
+Requires Rust 1.87+ and Node 22.13+.
+
+## Settlement
+
+`AttestedVerifier` at `0x20BdAaFB8Ac131229C249c2cF0eC2fe85031284f` on Sepolia
+pins the verifier runtime codehash, the Groth16 verifier hash and the guest
+`programVKey` `0x00c00078…16082`. `attest` is permissionless and requires
+strictly ascending claim IDs. The staged seal and calldata are in `sepolia-run/`.
+
+## Docs
+
+- [README](https://github.com/CodesbyFebin/AirZk-Stark-zkVM#readme)
+- [Architecture](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/docs/ARCHITECTURE.md)
+- [Verification report](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/airzk-verification-report.md)
+- [Security policy](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/blob/main/SECURITY.md)
+
+## Status
+
+Release 0.1.0, published 2026-12-10. No sponsored transaction has been verified
+end to end and the staged seal has not been broadcast. The prover-mesh and
+sponsorship screens in the terminal are labelled simulations.

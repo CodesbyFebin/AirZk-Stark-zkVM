@@ -1,0 +1,26 @@
+name: Feature request
+description: Propose a change to AirZk
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve
+      description: Describe the gap, not the implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: markdown
+    attributes:
+      value: |
+        Changes to the proof system, the AIR, or the settlement contracts need to say
+        which soundness assumption they touch. See docs/ARCHITECTURE.md.
