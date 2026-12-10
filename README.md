@@ -1,5 +1,9 @@
 # AirZk — zkvm.host
 
+<p align="center">
+  <img src="docs/assets/boot-sequence.gif" alt="AirZk boot sequence: STARK zkVM, gasless Ethereum settlement" width="800" />
+</p>
+
 [![CI](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/codeql.yml/badge.svg)](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
