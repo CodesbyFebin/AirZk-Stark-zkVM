@@ -13,7 +13,7 @@
     "test:api": "node --import tsx scripts/test-api.ts"
   },
   "dependencies": {
-    "@prisma/client": "6.16.2",
+    "@prisma/client": "7.10.1",
     "lucide-react": "^0.548.0",
     "next": "16.5.1",
     "react": "19.3.1",
