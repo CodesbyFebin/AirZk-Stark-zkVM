@@ -1,27 +1,28 @@
-# AirZk — Rust STARK zkVM
+# AirZk — zkvm.host
 
 <p align="center">
   <img src="docs/assets/boot-sequence.gif" alt="AirZk boot sequence: STARK zkVM, gasless Ethereum settlement" width="800" />
 </p>
-<p align="center"><em> # AirZk — zkvm.host</em></p>
-AirZk is a Rust zkVM. It executes a bounded ISA over the Goldilocks field, proves the execution with a Winterfell STARK, wraps that in an SP1 Groth16 seal, and attests the result on Ethereum Sepolia through a registry contract that pins the guest by program key and the verifier by runtime codehash.  <p align="center">
-    <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM">📦 Repository</a> ·
-    <a href="https://Zkvm.host">🚀 Live Demo</a> · <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM/issues">🐛 Issues</a> · <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM/pulls">🔀 Pull Requests</a>
-  </p>
-</div>
 
-![stars](https://img.shields.io/github/stars/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=stars) ![forks](https://img.shields.io/github/forks/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=forks) ![issues](https://img.shields.io/github/issues/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=issues) ![prs](https://img.shields.io/github/issues-pr/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=PRs) ![last commit](https://img.shields.io/github/last-commit/CodesbyFebin/AirZk-Stark-zkVM/main?style=flat-square&logo=git&label=last%20commit) ![license](https://img.shields.io/github/license/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&label=license) ![PRs](https://img.shields.io/badge/PRs-welcome-10b981?style=flat-square&logo=github)
-![JavaScript](https://img.shields.io/badge/JavaScript--059669?style=flat-square&logo=javascript&logoColor=white) ![package manager](https://img.shields.io/badge/package%20manager-cargo-14b8a6?style=flat-square) ![version](https://img.shields.io/badge/version-0.1.0-0d9488?style=flat-square) ![provenance](https://img.shields.io/badge/provenance-zero-trust-10b981?style=flat-square) ![stars](https://img.shields.io/badge/stars-appreciated-f59e0b?style=flat-square&logo=github)
+<p align="center">
+  <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM">Repository</a> ·
+  <a href="https://zkvm.host">zkvm.host</a> ·
+  <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM/issues">Issues</a> ·
+  <a href="https://github.com/CodesbyFebin/AirZk-Stark-zkVM/pulls">Pull requests</a>
+</p>
+
+![stars](https://img.shields.io/github/stars/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=stars) ![forks](https://img.shields.io/github/forks/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=forks) ![issues](https://img.shields.io/github/issues/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=issues) ![PRs](https://img.shields.io/github/issues-pr/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&logo=github&label=PRs) ![last commit](https://img.shields.io/github/last-commit/CodesbyFebin/AirZk-Stark-zkVM/main?style=flat-square&logo=git&label=last%20commit) ![license](https://img.shields.io/github/license/CodesbyFebin/AirZk-Stark-zkVM?style=flat-square&label=license)
+
 [![CI](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/codeql.yml/badge.svg)](https://github.com/CodesbyFebin/AirZk-Stark-zkVM/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.87+](https://img.shields.io/badge/rust-1.87%2B-orange.svg)](https://www.rust-lang.org)
 [![Node 22.13+](https://img.shields.io/badge/node-22.13%2B-green.svg)](https://nodejs.org)
 
-AirZk is a Rust zkVM. It executes a small bounded ISA over the Goldilocks field,
-proves the execution with a Winterfell STARK, wraps that in an SP1 Groth16 seal,
-and attests the result on Ethereum Sepolia through a registry contract that pins
-the guest by program key and the verifier by runtime codehash.
+AirZk is a Rust zkVM. It executes a bounded ISA over the Goldilocks field, proves
+the execution with a Winterfell STARK, wraps that in an SP1 Groth16 seal, and
+attests the result on Ethereum Sepolia through a registry contract that pins the
+guest by program key and the verifier by runtime codehash.
 
 ## TL;DR
 
