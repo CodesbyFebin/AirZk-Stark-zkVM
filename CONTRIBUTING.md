@@ -8,13 +8,17 @@ questions here.
 
 ## Set up
 
+Run both command blocks from the repository root in the same shell.
+
 ```bash
 cargo build --release --locked
 export AIRZK_BIN="$PWD/target/release/airzk"
 
-cd terminal
-export DATABASE_URL="file:$PWD/prisma/airzk.db"
-npm ci && npm run prisma:generate && npm run db:init
+(
+  cd terminal &&
+  export DATABASE_URL="file:$PWD/prisma/airzk.db" &&
+  npm ci && npm run prisma:generate && npm run db:init
+)
 ```
 
 Node 22.13 or later, Rust 1.87 or later.
@@ -23,7 +27,11 @@ Node 22.13 or later, Rust 1.87 or later.
 
 ```bash
 cargo test --locked --workspace
-cd terminal && npm run test:core && npm run test:api
+(
+  cd terminal &&
+  export DATABASE_URL="file:$PWD/prisma/airzk.db" &&
+  npm run test:core && npm run test:api
+)
 forge test --root contracts
 AIRZK_BIN="$PWD/target/release/airzk" npm test --prefix integrations/mee
 ```
