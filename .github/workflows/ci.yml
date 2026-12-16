@@ -34,6 +34,9 @@ jobs:
       - name: Rust tests
         run: cargo test --locked --workspace
 
+      - name: Rust core tests without default features
+        run: cargo test --locked -p airzk-core --no-default-features
+
       - name: Install Node 22
         uses: actions/setup-node@v7
         with:
