@@ -25,7 +25,7 @@ body:
       label: Steps to reproduce
       description: The smallest sequence that triggers it. Include the program or receipt if relevant.
       placeholder: |
-        1. airzk prove examples/fibonacci.zkasm --steps 42
+        1. airzk prove examples/fibonacci.zkasm --steps 42 -o receipt.json
         2. ...
     validations:
       required: true
