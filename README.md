@@ -156,7 +156,7 @@ export AIRZK_BIN="$PWD/target/release/airzk"
 "$AIRZK_BIN" prove examples/fibonacci.zkasm --steps 42 -o receipt.json
 
 # Verify against the program and expected output
-"$AIRZK_BIN" verify examples/fibonacci.zkasm receipt.json
+"$AIRZK_BIN" verify examples/fibonacci.zkasm receipt.json --expected examples/fibonacci.expected.json
 ```
 
 The terminal:
