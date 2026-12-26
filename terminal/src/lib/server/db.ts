@@ -1,9 +1,13 @@
 // AirZk — Prisma singleton + gasless treasury bootstrap
 import { PrismaClient } from "@prisma/client";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PAYMASTER, ENTRY_POINT, BUNDLER } from "./erc4337";
 
+// Prisma 7 takes the connection through a driver adapter rather than the schema.
+const adapter = new PrismaLibSql({ url: process.env.DATABASE_URL ?? "file:./prisma/airzk.db" });
+
 const g = globalThis as any;
-export const db: PrismaClient = g.__airzkPrisma ?? new PrismaClient();
+export const db: PrismaClient = g.__airzkPrisma ?? new PrismaClient({ adapter });
 if (!g.__airzkPrisma) g.__airzkPrisma = db;
 
 export async function ensureGaslessState() {
