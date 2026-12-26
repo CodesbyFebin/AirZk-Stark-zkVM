@@ -293,8 +293,11 @@ development and demonstration interface.
 - No sponsored transaction has been verified end to end. The relayer passes its
   local tests; the Rust CLI hit an RPC transport error during live preflight.
 - The staged seal passed Sepolia simulation but has not been broadcast.
-- Four high-severity advisories remain in Prisma tooling and its dependencies
-  (pinned at 6.16.2).
+- Four high-severity advisories remain in the Prisma CLI's dependency tree
+  (`prisma` 7.10.1): `mysql2` (SQL injection under `NO_BACKSLASH_ESCAPES`),
+  `effect` (ReDoS, via `@prisma/config`), and the `prisma` / `@prisma/config`
+  entries that aggregate them. The runtime client uses the libsql adapter and
+  loads neither.
 
 ## Sepolia settlement
 

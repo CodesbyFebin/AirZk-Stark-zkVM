@@ -6,7 +6,14 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- Prisma 6.16.2 → 7.10.1, both `prisma` and `@prisma/client` together. The
+  datasource URL moved from `schema.prisma` to `prisma.config.ts`, and the client
+  is constructed with `@prisma/adapter-libsql` instead of reading the URL from
+  the schema.
+- TypeScript 5.9.3 → 7.1.2, tsx, postcss, viem, lucide-react, tokio, base64,
+  miden-crypto, sha3 and the GitHub Actions bumps.
 
 ## [0.1.0] — 2026-12-10
 
