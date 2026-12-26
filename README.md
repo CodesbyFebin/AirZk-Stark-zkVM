@@ -162,19 +162,22 @@ export AIRZK_BIN="$PWD/target/release/airzk"
 The terminal:
 
 ```bash
-cd terminal
-export DATABASE_URL="file:$PWD/prisma/airzk.db"
-npm ci
-npm run prisma:generate
-npm run db:init
-npm run build
-npm start          # http://127.0.0.1:3000
+(
+  set -e
+  cd terminal
+  export DATABASE_URL="file:$PWD/prisma/airzk.db"
+  npm ci
+  npm run prisma:generate
+  npm run db:init
+  npm run build
+  npm start        # http://127.0.0.1:3000
+)
 ```
 
-The marketing site and boot-terminal bundles run without a build step:
+Stop the terminal server before starting the marketing site and boot-terminal bundles. Run this command from the repository root.
 
 ```bash
-cd web-exports && npm start    # http://127.0.0.1:3000 and /terminal/
+npm --prefix web-exports start    # http://127.0.0.1:3000 and /terminal/
 ```
 
 ## CLI reference
