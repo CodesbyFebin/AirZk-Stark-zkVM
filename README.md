@@ -159,6 +159,19 @@ export AIRZK_BIN="$PWD/target/release/airzk"
 "$AIRZK_BIN" verify examples/fibonacci.zkasm receipt.json --expected examples/fibonacci.expected.json
 ```
 
+**Native verification.** The verifier takes the original `.zkasm` program, the proof receipt, and an
+independently chosen expected-statement JSON file. In the example, that file
+contains a step limit of `42` and final register values `["55", "89", "89"]`.
+Keep the expected statement from a trusted source, such as the checked-in
+[fixture](examples/fibonacci.expected.json), independent of the receipt you
+are checking.
+
+On success, `verify` prints `{"verified":true}` and exits with status 0. A missing
+expected statement, a mismatched statement, or an invalid proof causes an error
+and a nonzero exit status. This command verifies the native STARK for AirZk's
+bounded instruction set. Ethereum settlement has a separate
+[SP1 and registry workflow](integrations/wrapper.md).
+
 The terminal:
 
 ```bash
