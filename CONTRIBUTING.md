@@ -33,6 +33,7 @@ cargo test --locked --workspace
   npm run test:core && npm run test:api
 )
 forge test --root contracts
+npm ci --prefix integrations/mee
 AIRZK_BIN="$PWD/target/release/airzk" npm test --prefix integrations/mee
 ```
 
