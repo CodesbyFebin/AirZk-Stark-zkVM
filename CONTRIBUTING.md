@@ -25,8 +25,12 @@ Node 22.13 or later, Rust 1.87 or later.
 
 ## Run the tests
 
+The first Rust command runs the workspace suite with default features. The
+second runs AirZk Core with its default `rpc` feature disabled, matching CI.
+
 ```bash
 cargo test --locked --workspace
+cargo test --locked -p airzk-core --no-default-features
 (
   cd terminal &&
   export DATABASE_URL="file:$PWD/prisma/airzk.db" &&
