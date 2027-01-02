@@ -40,8 +40,8 @@ CI runs the same commands — see `.github/workflows/ci.yml`.
 
 ## What to expect from a change
 
-- **Formatting and lints are enforced.** `cargo fmt --all` and
-  `cargo clippy --workspace --all-targets -- -D warnings` must pass.
+- **Formatting and lints are enforced.** `cargo fmt --all -- --check` and
+  `cargo clippy --locked --workspace --all-targets -- -D warnings` must pass.
 - **Guest changes are not free.** If you modify `integrations/gnark/guest`, the
   ELF changes, `program_vkey` changes, and any deployed registry must be
   redeployed with the new key. Say so in the pull request.
